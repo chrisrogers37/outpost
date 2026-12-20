@@ -15,7 +15,7 @@ import zipfile
 from installed import digest, initialize, recover, reserve
 from personal import assess, load, message_key
 from scripts import package_skill as pack
-from skills.outpost.scripts.contacts import resolve
+from skills.outpost.scripts.contacts import eligible_members, resolve
 
 
 def uid(i):
@@ -36,6 +36,7 @@ class Contacts(unittest.TestCase):
         self.mail = dict(zip(PEOPLE, ["a@example.org", "b@example.org", "c@example.org",
                                      "d@example.org", "e@example.org"]))
         self.projects = {A: {1}, B: {2}, C: {1, 2}, D: {1}, E: {2}}
+        self.checked_in = set(PEOPLE)
         self.blocked = set()
         self.paused = set()
         self.generation = 1
@@ -44,11 +45,12 @@ class Contacts(unittest.TestCase):
         # One current owner enrollment. No pair allowlist or project visibility implied.
         scope = dict(outpost_id=uid(20), viewer_id=viewer, installation_id=uid(30+PEOPLE.index(viewer)),
                      generation=self.generation)
-        allowed = [k for k in self.members if k not in self.paused
-                   and (viewer, k) not in self.blocked and (k, viewer) not in self.blocked]
+        members = eligible_members(viewer, self.members, checked_in=self.checked_in,
+                                   paused=self.paused, blocks=self.blocked)
         view = dict(scope, version=1, issued_at=NOW, expires_at=END, complete=True,
-                    members=[deepcopy(self.members[k]) for k in allowed], target_id=target, route=None)
-        if target and target in allowed and target != viewer and self.mail.get(target):
+                    members=deepcopy(members), target_id=target, route=None)
+        if (target and target != viewer and self.mail.get(target) and
+                any(p["instance_id"] == target and p["profile_key"] for p in members)):
             view["route"] = dict(instance_id=target, mode="email", destination=self.mail[target])
         return dict(scope, now=NOW, digest=digest(view)), view
 
@@ -85,6 +87,19 @@ class Contacts(unittest.TestCase):
         self.assertEqual(resolve(*self.inputs(C, B), B)["status"], "denied")
         self.assertEqual(resolve(*self.inputs(B), None)["status"], "denied")
 
+    def test_legacy_foreign_departed_and_native(self):
+        self.checked_in.remove(E)
+        self.members[uid(65)] = self.members[E] | dict(instance_id=uid(65))
+        for missing in (E, uid(65)):
+            self.assertEqual(resolve(*self.inputs(A, missing), missing), {"status": "denied"})
+        self.members[B]["modes"] = ["native"]
+        pins, view = self.inputs(A, B)
+        view["route"] = dict(instance_id=B, mode="native", destination=uid(372))
+        pins["digest"] = digest(view)
+        self.assertEqual(resolve(pins, view, B)["route"], view["route"])
+        view["route"]["destination"] = "https://example.org"
+        self.assertEqual(resolve(pins | dict(digest=digest(view)), view, B), {"status": "invalid"})
+
     def test_wrong_sibling_tamper_and_time(self):
         pins, view = self.inputs(A, B)
         for change in [dict(viewer_id=C), dict(installation_id=uid(99)), dict(outpost_id=uid(99)),
@@ -108,11 +123,15 @@ class Contacts(unittest.TestCase):
                              {"status": "invalid"})
         for change in [dict(profile_key=self.members[B]["profile_key"].replace("-", "").upper()),
                        dict(role=self.mail[C]), dict(modes=["email", "email"]), dict(project_id=uid(55))]:
-            self.members[C] = self.members[B] | dict(instance_id=C, profile_key=uid(102)) | change
-            self.assertEqual(resolve(*self.inputs(A, B), B), {"status": "invalid"})
+            bad = deepcopy(view)
+            bad["members"][2].update(change)
+            self.assertEqual(resolve(pins | dict(digest=digest(bad)), bad, B), {"status": "invalid"})
+            with self.assertRaises(ValueError):
+                eligible_members(A, self.members | {C: bad["members"][2]}, checked_in=self.checked_in,
+                                 paused=set(), blocks=set())
 
     def test_missing_profile_or_route_is_local(self):
-        self.members[C] = dict(instance_id=C, profile_key=None)
+        del self.members[C]
         self.mail[D] = None
         self.assertEqual(resolve(*self.inputs(A, B), B)["status"], "ok")
         self.assertEqual(resolve(*self.inputs(A, C), C), {"status": "unknown"})

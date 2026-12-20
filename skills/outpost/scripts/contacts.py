@@ -37,6 +37,28 @@ def label(text):
             and text.isprintable() and "@" not in text)
 
 
+def eligible_members(viewer, profiles, *, checked_in, paused, blocks):
+    """Owner side only. Supply one Outpost's current enrollment, without addresses."""
+    identity(viewer)
+    active = set(checked_in).difference(paused)
+    if viewer not in active:
+        return []
+    excluded = set()
+    for left, right in blocks:
+        identity(left)
+        identity(right)
+        if viewer in (left, right):
+            excluded.add(right if left == viewer else left)
+    result = []
+    for key in sorted(active - excluded):
+        identity(key)
+        row = profiles.get(key, {"instance_id": key, "profile_key": None})
+        require(row["instance_id"] == key)
+        result.append(row)
+    directory(result)
+    return result
+
+
 def check_scope(pins, view, target):
     require(pins.keys() == SCOPE | {"now", "digest"})
     require(view.keys() == SCOPE | {"version", "complete", "issued_at", "expires_at",
@@ -59,7 +81,7 @@ def check_scope(pins, view, target):
     return issued
 
 
-def directory(members, issued):
+def directory(members, issued=None):
     require(isinstance(members, list))
     people = {}
     profiles = set()
@@ -84,7 +106,8 @@ def directory(members, issued):
             label(capability)
         require(set(row["modes"]) <= {"email", "native"})
         if row["reported_at"] is not None:
-            require(instant(row["reported_at"]) <= issued)
+            reported = instant(row["reported_at"])
+            require(issued is None or reported <= issued)
         people[key] = {field: row[field] for field in PUBLIC}
     return people
 
