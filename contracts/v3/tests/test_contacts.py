@@ -271,6 +271,7 @@ class SubmissionRehearsal(unittest.TestCase):
                       expiry=END, body="Hello" if kind == "request" else "Hi", purpose="hello")
         evidence = root / "independent"
         calls = []
+        provider = root / "native-record"
 
         def witness(key, value, *, create):
             record = json.dumps([key, value])
@@ -292,8 +293,18 @@ class SubmissionRehearsal(unittest.TestCase):
             if not allowed or now >= wanted["expiry"]:
                 return
             calls.append(deepcopy(wanted))
+            with provider.open("x") as out:
+                json.dump(dict(step=step, intent=wanted), out)
             if problem != "lost_response":
                 return "accepted"
+
+        def inspect(*, allowed, readback):
+            if not allowed:
+                return "withdrawn"
+            saved = recover(journal, step, original, witness)
+            if saved != (intent, sender) or readback() != dict(step=list(step), intent=intent):
+                return "unresolved"
+            return "confirmed"
 
         with ThreadPoolExecutor(max_workers=3) as pool:
             results = list(pool.map(visit, [interruption] * 3))
@@ -305,9 +316,22 @@ class SubmissionRehearsal(unittest.TestCase):
             self.assertEqual(recover(journal, step, original, witness), (intent, sender))
         for change in [dict(route=uid(61)), dict(generation=2), dict(body="changed")]:
             visit("none", intent | change)
-        visit("withdraw")
+        self.assertEqual(inspect(allowed=True, readback=lambda: None), "unresolved")
+        if expected:
+            # Only the provider can supply the missing result. The private
+            # reservation survives restart even if that read is now forbidden.
+            def native_record():
+                return json.loads(provider.read_text())
+            mismatched = native_record() | {"intent": intent | {"route": uid(99)}}
+            self.assertEqual(inspect(allowed=True, readback=lambda: mismatched), "unresolved")
+            self.assertEqual(inspect(allowed=True, readback=native_record), "confirmed")
+            self.assertEqual(inspect(allowed=False, readback=lambda: self.fail("read after withdrawal")),
+                             "withdrawn")
+            self.assertEqual(calls, [intent])
         pin = evidence.read_text()
         evidence.unlink()
+        if expected:
+            self.assertEqual(inspect(allowed=True, readback=native_record), "unresolved")
         self.assertIsNone(recover(journal, step, original, witness))
         visit("none")
         evidence.write_text(pin)
