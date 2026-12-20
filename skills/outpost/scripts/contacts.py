@@ -129,11 +129,14 @@ def resolve(pins, view, target_id=None):
     try:
         issued = check_scope(pins, view, target_id)
         peers = directory(view["members"], issued)
-        if not peers.pop(pins["viewer_id"], None):
-            return {"status": "denied"}
+        viewer = peers.pop(pins["viewer_id"], None)
         route = view["route"]
+        if route is not None:
+            require(viewer and target_id and peers.get(target_id))
+            check_route(route, target_id, peers[target_id])
+        if not viewer:
+            return {"status": "denied"}
         if target_id is None:
-            require(route is None)
             return {"status": "ok", "contacts": [p for p in peers.values() if p]}
         if target_id not in peers:
             return {"status": "denied"}
@@ -142,7 +145,6 @@ def resolve(pins, view, target_id=None):
             return {"status": "unknown"}
         if route is None:
             return {"status": "unavailable", "contact": person}
-        check_route(route, target_id, person)
         return {"status": "ok", "contact": person, "route": route}
     except (ValueError, AttributeError, KeyError, TypeError, RecursionError):
         return INVALID.copy()

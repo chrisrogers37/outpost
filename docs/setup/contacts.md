@@ -112,7 +112,11 @@ Expected output
 {"status":"ok","contact":{"instance_id":"00000000-0000-0000-0000-000000000002","display_name":"Sam","role":"Reviewer","capabilities":["Design"],"reported_at":null,"modes":["email"]},"route":{"instance_id":"00000000-0000-0000-0000-000000000002","mode":"email","destination":"b@example.org"}}
 ```
 
-Restart with the selected ID and the privately saved original. Compare the exact pair, route, purpose, parent, request and expiry against the native event. Reject a sibling, forwarded marker, automatic reply or changed return address. Recognize the matching answer once and end the exchange. Use the [shared send checks](../../skills/outpost/references/personal.md#contacts) for each step. A missing witness leaves only inspection. The test journal rehearses those checks offline.
+### Rehearse a return
+
+Walk this twice offline, once with the extracted plugin and once with just the starter. In chat, use the owner-approved private list and selected contact above directly. Use synthetic native records only. In the plugin, run both example lookups. Select the second Sam by instance ID and keep the original greeting and destination in the simulated private owner record. Neither path needs a real mailbox.
+
+Restart with only that record and fresh owner confirmation. Compare the exact pair, route, purpose, parent, request and expiry against the simulated native event. Reject a sibling, forwarded marker, automatic reply or changed return address. Save the matching native reply ID once and end the exchange. Return again with the same record. Expect no additional report, send or change to the record. A route supplied for a missing profile is invalid. A missing profile with no route remains unknown. Use the [shared send checks](../../skills/outpost/references/personal.md#contacts) for each step. A missing witness leaves only inspection. The test journal rehearses those checks offline.
 
 ## Five-assistant wake check
 

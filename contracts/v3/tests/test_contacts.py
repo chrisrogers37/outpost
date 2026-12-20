@@ -128,6 +128,19 @@ class Contacts(unittest.TestCase):
                 eligible_members(A, self.members | {C: bad["members"][2]}, checked_in=self.checked_in,
                                  paused=set(), blocks=set())
 
+    def test_route_requires_present_viewer_and_distinct_complete_target(self):
+        pins, view = self.inputs(A, B)
+        for missing in (A, B):
+            for absent in (True, False):
+                bad = deepcopy(view)
+                bad["members"] = [p for p in bad["members"] if p["instance_id"] != missing]
+                if not absent:
+                    bad["members"].append(dict(instance_id=missing, profile_key=None))
+                self.assertEqual(resolve(pins | dict(digest=digest(bad)), bad, B), {"status": "invalid"})
+        for target in (None, A):
+            bad = dict(view, target_id=target)
+            self.assertEqual(resolve(pins | dict(digest=digest(bad)), bad, target), {"status": "invalid"})
+
     def test_missing_profile_or_route_is_local(self):
         del self.members[C]
         self.mail[D] = None
@@ -204,8 +217,8 @@ class Contacts(unittest.TestCase):
                                 purpose="hello", expiry=END))
         answer = dict(sender=B, recipient=A, parent=uid(200), purpose="hello", forwarded=False,
                       native_sender=route["destination"])
-        def recognizes(event, now=NOW):
-            original = json.loads(saved)
+        def recognizes(event, now=NOW, original=None):
+            original = original or json.loads(saved)
             target = original["target"]
             current = resolve(*self.inputs(original["sender"], target), target)
             return (now < original["expiry"] and current.get("route") == original["route"]
@@ -215,7 +228,24 @@ class Contacts(unittest.TestCase):
         for change in [dict(sender=C), dict(parent=uid(222)), dict(forwarded=True),
                        dict(native_sender=self.mail[C]), dict(recipient=C)]:
             self.assertFalse(recognizes(answer | change))
-        self.assertTrue(recognizes(answer))
+        # The operator's private record survives both types of session. Reading a
+        # matching reply again must not generate a second notification or send.
+        with TemporaryDirectory() as folder:
+            record = Path(folder) / "request.json"
+            record.write_text(saved)
+            def fresh_session(event, native_id):
+                state = json.loads(record.read_text())
+                if "answer" in state or not recognizes(event, original=state):
+                    return None
+                state["answer"] = native_id
+                record.write_text(json.dumps(state))
+                return native_id
+            self.assertIsNone(fresh_session(answer | dict(sender=C), uid(299)))
+            self.assertEqual(fresh_session(answer, uid(300)), uid(300))
+            committed = record.read_bytes()
+            self.assertIsNone(fresh_session(answer, uid(300)))
+            self.assertIsNone(fresh_session(answer, uid(301)))
+            self.assertEqual(record.read_bytes(), committed)
         self.assertFalse(recognizes(answer, END))
         self.generation += 1
         self.mail[B] = self.mail[C]
