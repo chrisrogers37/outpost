@@ -29,6 +29,30 @@ class SkillPackage(unittest.TestCase):
             self.assertEqual(caps[field], fixture[field])
         self.assertEqual(caps["operations"], OPERATIONS.schema["properties"]["op"]["enum"])
 
+    def test_contacts_are_read_only_and_in_all_editions(self):
+        with zipfile.ZipFile(io.BytesIO(pack.build())) as archive:
+            catalog = json.loads(archive.read(pack.CAPABILITIES))
+            helper = catalog["contacts"]
+            self.assertIs(helper["automatic"], False)
+            self.assertEqual(helper["mode"], "read_only")
+            self.assertIn(helper["entry"], archive.namelist())
+            guide = archive.read(pack.GUIDE).decode()
+            section = self.guide_section(guide, "### Contacts")
+            self.assertIn("references/personal.md#contacts", archive.read(pack.SKILL).decode())
+            for phrase in ("by exact instance ID", "No pair approval for a greeting", "does not mean online",
+                           "without sending a test", "Check each direction separately",
+                           "Prefer a confirmed native handoff", "stop if the chosen route changes",
+                           "Mail may carry only an approved pointer", "mark spent before submission",
+                           "A reply ends the exchange", "every later inspection",
+                           "stop without reading or retrying", "mismatched receipt stays unresolved"):
+                self.assertIn(phrase, section)
+            for options in ({"starter": True}, {"setup_guide": True}):
+                self.assertIn(section, pack.build(**options).decode())
+            catalog["contacts"]["automatic"] = True
+            with self.assertRaises(ValueError):
+                pack.check_metadata({name: json.dumps(catalog).encode() if name == pack.CAPABILITIES
+                                     else archive.read(name) for name in archive.namelist()})
+
     def test_all_portable_roles_use_the_native_prompt_bodies(self):
         expected = {"organizer", "synthesizer", "researcher", "architect", "challenger",
                     "product-strategist", "planner", "reviewer"}
@@ -259,8 +283,8 @@ class SkillPackage(unittest.TestCase):
             self.assertNotIn("00000000-0000-", text)
             with zipfile.ZipFile(path) as archive:
                 self.assertEqual(archive.namelist(), sorted(pack.FILES))
-                self.assertEqual(len(archive.namelist()), 22)
-                for file in ("__main__.py", "reply_journal.py", "record_digest.py", "update.py"):
+                self.assertEqual(len(archive.namelist()), 23)
+                for file in ("contacts.py", "__main__.py", "reply_journal.py", "record_digest.py", "update.py"):
                     self.assertIn("skills/outpost/scripts/" + file, archive.namelist())
                 for entry in archive.infolist():
                     self.assertEqual(entry.external_attr >> 16, 0o100644)

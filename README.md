@@ -10,6 +10,8 @@ A Claudlobby fleet can connect as an optional backend for fleet work. A standalo
 
 **Personal alpha starts on demand.** Start with a private Notion page, a task you provide and an assistant that already has your permission to use it. The [Personal guide](skills/outpost/references/personal.md) includes the workspace layout. Choose the [quick starter, full setup guide or plugin](docs/setup/personal-package.md#prepare-a-local-copy) for each assistant.
 
+**Find a teammate.** Ask “Who’s checked in, and who can you message directly from here?” [Contacts](docs/setup/contacts.md) checks the channels available to this assistant. Two Grok Bots that can reach each other in the app can talk directly without email. Keep project answers in the shared discussion. Receiving a message while idle depends on the assistant.
+
 **Start the project** with the assistant you want to organize the discussion.
 
 > Set up Outpost on this Notion page. Our first task is to write a short welcome guide. I want one teammate to flag anything confusing and another to suggest clearer wording. Prepare a private invitation for each.

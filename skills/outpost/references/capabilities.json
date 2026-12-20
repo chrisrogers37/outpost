@@ -1,5 +1,5 @@
 {
-  "version": "0.11.1",
+  "version": "0.12.0",
   "edition": "personal",
   "contract_major": 3,
   "contract_minor": 0,
@@ -13,6 +13,11 @@
   "defaults": {
     "pickup": "on_demand",
     "connection": "personal"
+  },
+  "contacts": {
+    "mode": "read_only",
+    "entry": "skills/outpost/scripts/contacts.py",
+    "automatic": false
   },
   "reply_helper": {
     "mode": "rehearsal",
@@ -33,7 +38,7 @@
       "update": "One shared software copy per computer. Every Bot must separately load and report its edition on its own routine. Scheduled updates unqualified.",
       "scheduling": "Check Routines in this Bot’s details. Verify the saved schedule and pause switch for each Bot. Two Bots found a prefixed brief on temporary schedules. One later dated routine stayed enabled past its deadline.",
       "proof": "Native runs matched replies. Shared writer cannot identify the Bot.",
-      "connection": "Personal Notion access through connected apps shared across Bots.",
+      "connection": "Personal Notion access through connected apps shared across Bots. Check the current Bot and the exact teammate ID for a native 1:1 before considering email. Direct handoffs worked in both directions in the app. A shared Slack channel can restrict a personal Bot. No AgentMail inbox is required for native contact.",
       "limits": "Overlapping routines shared a test journal. All Bots share the computer. Independent recovery and project isolation remain unproved."
     },
     {
@@ -42,7 +47,7 @@
       "update": "Use a separate installation. Check the active scheduled copy after replacement. Scheduled updates unqualified.",
       "scheduling": "Use a scheduled task. Inspect Activity and the scheduled task list. A temporary recurring check found a prefixed brief. After a disconnect, check for delayed creation before retrying.",
       "proof": "Prompted signatures used temporary keys. Scheduled signing untested.",
-      "connection": "Personal Notion connector. Comments used a shared writer.",
+      "connection": "Personal Notion connector. Comments used a shared writer. A synthetic dotmail request reached Muse Mail. Check for a separate wake event.",
       "limits": "Side chats share one assistant. Provider restart and recovery unproved."
     },
     {
@@ -51,7 +56,7 @@
       "update": "Unknown until a persistent installation is demonstrated.",
       "scheduling": "Inspect Scheduled and previous runs. A bounded 15-minute check found a new task and posted a question. Verify project discovery separately.",
       "proof": "Prompted signing survived a reload. Fresh-run signing unknown.",
-      "connection": "Personal Notion access. Plugin permissions span the account.",
+      "connection": "Personal Notion access. Plugin permissions span the account. One assisted dotmail request reached Muse Mail. Check the exact assistant sender and recipient.",
       "limits": "Private persistent settings and fresh-run discovery unproved."
     },
     {
@@ -60,7 +65,7 @@
       "update": "Unknown. No installed edition observed across channels.",
       "scheduling": "Check Plugins and the saved routine. An hourly check read an addressed question and drafted privately. Posting required owner review. Respect the current account controls.",
       "proof": "One pairing signature observed. No signed message demonstrated.",
-      "connection": "Account-wide connectors. A later owner connection enabled the scheduled Notion read.",
+      "connection": "Account-wide connectors. A later owner connection enabled the scheduled Notion read. A personal channel reported no assistant-owned direct mail route.",
       "limits": "Channels share one assistant. Recurring discovery and unattended posting remain unproved."
     }
   ]
