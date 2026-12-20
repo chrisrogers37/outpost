@@ -11,6 +11,8 @@ Outpost is a privileged interface to autonomous software agents. A seemingly har
 | Replay and duplicate work | Stable request identity, canonical conflict checks, durable receipts and inspection; no automatic replay after unknown effects |
 | Revocation race | Recheck local grants at relevant admission/delivery/read boundaries; specify in-flight behavior, distinguish requested from applied revocation |
 | Cross-host data leak | Host-qualified target and receipt IDs, no fallback to another host, no display-name authorization |
+| Contact substitution | Verify the current private enrollment and installation independently before disclosure and action. Reject shared sender ambiguity, redirects, forwards and copied markers. See [Contacts](../setup/contacts.md). |
+| Competing reply paths | Require one exclusive spent reservation and independent readback before the first submission across manual, event and scheduled paths. Recheck withdrawal and expiry. Inspect uncertain effects without replay. Keep unsupported automation off. |
 | Relay compromise | Treat relay as untrusted for authority; host verifies requests and scopes; minimize stored data; design authenticated envelope integrity and confidentiality before cloud rollout |
 | Secret exposure | Never embed credentials in config samples, skills, message contents, URLs, logs or commits; rotate independently; use provider-supported secure credential stores |
 | Sensitive content leakage | Respect Plane capture modes and content limits, minimize data in external responses, enforce reads on search/results/events; relay retention separately constrained |

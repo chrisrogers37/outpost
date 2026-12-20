@@ -60,6 +60,14 @@ class UpdateTrial(unittest.TestCase):
         return subprocess.run([sys.executable, "-I", "-B", self.launcher, self.store,
                                *(pins or self.pins), *options], capture_output=True, text=True, cwd=self.root, timeout=10)
 
+    def test_contacts_requires_explicit_minor_install(self):
+        older = self.release("0.11.1", lambda item, data: None if item.filename.endswith("/contacts.py") else data)
+        (self.store / "bootstrap.zip").write_bytes(older)
+        self.incoming.write_bytes(self.base)
+        result = self.run_cli("--check", pins=(digest(older), digest(self.base)))
+        self.assertEqual(json.loads(result.stdout),
+                         {"state": "held", "version": "0.11.1", "sha256": digest(older)})
+
     def test_two_bots_one_activation_independent_fresh_readbacks(self):
         settings = {"B": b"organizer, journal 12, 15 min", "C": b"contributor, journal 47, 15 min"}
         for name, data in settings.items():

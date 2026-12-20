@@ -2,9 +2,11 @@
 
 Use this maintainer check before trying a live project. The review package supplies the operating guide, capability catalog and an optional rehearsal command. The owner chooses the workspace and approves each assistant separately. Leave polling off unless the owner requests it. Never put a binding or personal information in the shared package.
 
-**0.11.1 guide candidate.** The starter, full guide and plugin share [Home navigation](../../skills/outpost/references/personal.md#one-home), [adding a project by request](../../skills/outpost/references/personal.md#add-a-project-to-home) and a [conversation walkthrough](../../skills/outpost/references/personal.md#follow-a-conversation). Installation does not rearrange an existing workspace, replace a saved routine or enable checkout.
+**0.12.0 guide candidate.** The starter, full guide and plugin share [Home navigation](../../skills/outpost/references/personal.md#one-home), [adding a project by request](../../skills/outpost/references/personal.md#add-a-project-to-home) and a [conversation walkthrough](../../skills/outpost/references/personal.md#follow-a-conversation). Installation does not rearrange an existing workspace, replace a saved routine or enable checkout.
 
-Review the 0.11 series as a new minor version. A 0.10.x launcher must keep the older installation when offered this ZIP as a patch. Compare the reviewed contents, retain a working backup and verify each installed edition independently before a fresh activation. Only the full guide and plugin include the [existing project preview](project-inbox-trial.md#resume-one-existing-project). Every installation starts with this preview off. Existing permissions and pauses stay in place.
+Use [Contacts](contacts.md) to reach a checked-in teammate. The plugin includes an optional local lookup. Chat users follow the same rules in the guide. No edition includes an address book or sends mail on its own.
+
+Review the 0.12 series as a new minor version. A 0.11.x launcher must keep the older installation when offered this ZIP as a patch. Compare the reviewed contents, retain a working backup and verify each installed edition independently before a fresh activation. Only the full guide and plugin include the [existing project preview](project-inbox-trial.md#resume-one-existing-project). Every installation starts with this preview off. Existing permissions and pauses stay in place.
 
 ## Where the inbox check lives
 

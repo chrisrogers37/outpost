@@ -1,0 +1,257 @@
+"""Offline Contacts checks. Only the owner-side fixture sees the whole enrollment."""
+from concurrent.futures import ThreadPoolExecutor
+from copy import deepcopy
+import io
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+import unittest
+from uuid import UUID
+import zipfile
+
+from installed import digest, initialize, recover, reserve
+from personal import assess, load, message_key
+from scripts import package_skill as pack
+from skills.outpost.scripts.contacts import resolve
+
+
+def uid(i):
+    return str(UUID(int=i))
+
+
+A, B, C, D, E = PEOPLE = tuple(map(uid, range(1, 6)))
+NOW = "2026-12-19T12:00:00.000Z"
+END = "2026-12-19T13:00:00.000Z"
+
+
+class Contacts(unittest.TestCase):
+    def setUp(self):
+        self.members = {
+            person: dict(instance_id=person, profile_key=uid(100+i), display_name="Sam",
+                         role="Reviewer", capabilities=["Design"], reported_at=None, modes=["email"])
+            for i, person in enumerate(PEOPLE)}
+        self.mail = dict(zip(PEOPLE, ["a@example.org", "b@example.org", "c@example.org",
+                                     "d@example.org", "e@example.org"]))
+        self.projects = {A: {1}, B: {2}, C: {1, 2}, D: {1}, E: {2}}
+        self.blocked = set()
+        self.paused = set()
+        self.generation = 1
+
+    def inputs(self, viewer=A, target=None):
+        # One current owner enrollment. No pair allowlist or project visibility implied.
+        scope = dict(outpost_id=uid(20), viewer_id=viewer, installation_id=uid(30+PEOPLE.index(viewer)),
+                     generation=self.generation)
+        allowed = [k for k in self.members if k not in self.paused
+                   and (viewer, k) not in self.blocked and (k, viewer) not in self.blocked]
+        view = dict(scope, version=1, issued_at=NOW, expires_at=END, complete=True,
+                    members=[deepcopy(self.members[k]) for k in allowed], target_id=target, route=None)
+        if target and target in allowed and target != viewer and self.mail.get(target):
+            view["route"] = dict(instance_id=target, mode="email", destination=self.mail[target])
+        return dict(scope, now=NOW, digest=digest(view)), view
+
+    def test_twenty_directions_without_project_authority(self):
+        for viewer in PEOPLE:
+            listing = resolve(*self.inputs(viewer))
+            self.assertNotIn("@", json.dumps(listing))
+            self.assertNotIn("profile_key", json.dumps(listing))
+            self.assertNotIn("project", json.dumps(listing))
+            self.assertEqual([p["instance_id"] for p in listing["contacts"]],
+                             [k for k in PEOPLE if k != viewer])
+            for person in listing["contacts"]:
+                target = person["instance_id"]
+                match = resolve(*self.inputs(viewer, target), target)
+                self.assertEqual(match["route"]["destination"], self.mail[target])
+                self.assertIsNone(person["reported_at"])
+        self.assertFalse(self.projects[A] & self.projects[B])
+        self.assertEqual(resolve(*self.inputs(A, A), A), {"status": "denied"})
+        self.assertEqual(resolve(*self.inputs(), "Sam"), {"status": "invalid"})
+
+    def test_refresh_and_withdrawal(self):
+        before = [self.inputs(v, B) for v in (A, C)]
+        self.generation += 1
+        self.mail[B] = "changed@example.org"
+        for viewer, (_, old) in zip((A, C), before):
+            pins, fresh = self.inputs(viewer, B)
+            self.assertEqual(resolve(pins, fresh, B)["route"]["destination"], self.mail[B])
+            self.assertEqual(resolve(pins, old, B), {"status": "invalid"})
+        self.blocked.add((B, A))
+        for x, y in [(A, B), (B, A)]:
+            self.assertEqual(resolve(*self.inputs(x, y), y), {"status": "denied"})
+        self.assertEqual(resolve(*self.inputs(C, B), B)["status"], "ok")
+        self.paused.add(B)
+        self.assertEqual(resolve(*self.inputs(C, B), B)["status"], "denied")
+        self.assertEqual(resolve(*self.inputs(B), None)["status"], "denied")
+
+    def test_wrong_sibling_tamper_and_time(self):
+        pins, view = self.inputs(A, B)
+        for change in [dict(viewer_id=C), dict(installation_id=uid(99)), dict(outpost_id=uid(99)),
+                       dict(now=None), dict(now=END), dict(now="2026-12-19T11:59:59.999Z"),
+                       dict(generation=True), dict(digest="")]:
+            self.assertEqual(resolve(pins | change, view, B), {"status": "invalid"})
+        self.assertEqual(resolve(pins, view, C), {"status": "invalid"})
+        view["route"]["destination"] = "other@example.org"
+        self.assertEqual(resolve(pins, view, B), {"status": "invalid"})
+
+    def test_even_correctly_pinned_malformed_views_fail_closed(self):
+        pins, view = self.inputs(A, B)
+        members = view["members"]
+        for change in [dict(version=True), dict(complete=False), dict(extra="secret"), dict(issued_at=None),
+                       dict(members=members + [members[1]]), dict(target_id=None),
+                       dict(route=view["route"] | {"instance_id": C}),
+                       dict(route=view["route"] | {"destination": "a@example.org,b@example.org"}),
+                       dict(route=view["route"] | {"destination": "a@example.org\ncc: c@example.org"})]:
+            bad = view | change
+            self.assertEqual(resolve(pins | dict(digest=digest(bad)), bad, bad["target_id"]),
+                             {"status": "invalid"})
+        for change in [dict(profile_key=self.members[B]["profile_key"].replace("-", "").upper()),
+                       dict(role=self.mail[C]), dict(modes=["email", "email"]), dict(project_id=uid(55))]:
+            self.members[C] = self.members[B] | dict(instance_id=C, profile_key=uid(102)) | change
+            self.assertEqual(resolve(*self.inputs(A, B), B), {"status": "invalid"})
+
+    def test_missing_profile_or_route_is_local(self):
+        self.members[C] = dict(instance_id=C, profile_key=None)
+        self.mail[D] = None
+        self.assertEqual(resolve(*self.inputs(A, B), B)["status"], "ok")
+        self.assertEqual(resolve(*self.inputs(A, C), C), {"status": "unknown"})
+        self.assertEqual(resolve(*self.inputs(A, D), D)["status"], "unavailable")
+        self.assertEqual(len(resolve(*self.inputs())["contacts"]), 3)
+
+    def test_isolated_walkthrough_from_documented_inputs(self):
+        text = (pack.ROOT / "docs/setup/contacts.md").read_text()
+        data, listing, route, exact = [json.loads(s.split("\n```")[0])
+                                       for s in text.split("```json\n")[1:]]
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            with zipfile.ZipFile(io.BytesIO(pack.build())) as archive:
+                archive.extractall(root / "installed")
+            helper = root / "installed/skills/outpost/scripts/contacts.py"
+            def run(raw, expected, code=0):
+                result = subprocess.run([sys.executable, "-I", "-B", helper], input=raw, text=True,
+                                        cwd=root, capture_output=True, timeout=5)
+                self.assertEqual((result.returncode, result.stderr), (code, ""))
+                self.assertEqual(json.loads(result.stdout), expected)
+            original = list(root.rglob("*"))
+            run(json.dumps(data), listing)
+            chosen = listing["contacts"][0]["instance_id"]
+            data["target_id"] = data["view"]["target_id"] = chosen
+            data["view"]["route"] = route
+            data["pins"]["digest"] = re.search(r"`pins.digest` to `([a-f0-9]{64})`", text)[1]
+            run(json.dumps(data), exact)
+            run('{"route":null,"route":"private@example.org"}', {"status": "invalid"}, 1)
+            data["pins"]["viewer_id"] = C
+            run(json.dumps(data), {"status": "invalid"}, 1)
+            self.assertCountEqual(original, root.rglob("*"))
+
+    def test_project_continuity_requires_shared_evidence(self):
+        doc = load("personal.fixture.json")
+        q, reply = doc["messages"][-2:]
+        originals = {message_key(doc, m): digest(m) for m in (q, reply)}
+        scope = doc["outpost_id"], doc["project_id"]
+        policy = {(*scope, q["sender_id"], "question"): ("declared", None),
+                  (*scope, reply["sender_id"], "reply"): ("signed", "fixture-key"),
+                  (*scope, q["sender_id"], "receive"): True, (*scope, reply["sender_id"], "receive"): True}
+
+        def recovered(snapshot, grants):
+            levels = assess(snapshot, grants, lambda key, *_: key == "fixture-key", originals)
+            pickup = any(o["message_id"] == q["message_id"] and o["reporter_id"] == reply["sender_id"]
+                         and o["revision"] == q["revision"] for o in snapshot["observations"])
+            return (levels.get(q["message_id"]) == "declared" and pickup
+                    and levels.get(reply["message_id"]) == "signed" and reply["parent_id"] == q["message_id"])
+
+        self.assertFalse(recovered(doc, {}))
+        self.assertTrue(recovered(load("personal.fixture.json"), policy))
+        self.assertFalse(recovered(dict(doc, observations=[]), policy))
+        self.assertFalse(recovered(dict(doc, messages=doc["messages"][:-1]), policy))
+
+    def test_selected_instance_survives_restart(self):
+        chosen = resolve(*self.inputs())["contacts"][0]["instance_id"]
+        route = resolve(*self.inputs(A, chosen), chosen)["route"]
+        saved = json.dumps(dict(sender=A, target=chosen, request=uid(200), route=route,
+                                purpose="hello", expiry=END))
+        answer = dict(sender=B, recipient=A, parent=uid(200), purpose="hello", forwarded=False,
+                      native_sender=route["destination"])
+        def recognizes(event, now=NOW):
+            original = json.loads(saved)
+            target = original["target"]
+            current = resolve(*self.inputs(original["sender"], target), target)
+            return (now < original["expiry"] and current.get("route") == original["route"]
+                    and event == dict(sender=target, recipient=original["sender"], parent=original["request"],
+                                      purpose=original["purpose"], forwarded=False,
+                                      native_sender=original["route"]["destination"]))
+        for change in [dict(sender=C), dict(parent=uid(222)), dict(forwarded=True),
+                       dict(native_sender=self.mail[C]), dict(recipient=C)]:
+            self.assertFalse(recognizes(answer | change))
+        self.assertTrue(recognizes(answer))
+        self.assertFalse(recognizes(answer, END))
+        self.generation += 1
+        self.mail[B] = self.mail[C]
+        self.assertFalse(recognizes(answer))
+
+
+class SubmissionRehearsal(unittest.TestCase):
+    """Exercise the shipped reservation primitive. No provider calls or delivery authority."""
+
+    def test_competing_handlers_recovery_and_withdrawal(self):
+        for kind in ("request", "answer"):
+            for interruption in ("none", "withdraw", "cutoff", "crash", "lost_response"):
+                with self.subTest(kind=kind, interruption=interruption), TemporaryDirectory() as folder:
+                    self.exercise(Path(folder), kind, interruption)
+
+    def exercise(self, root, kind, interruption):
+        journal = root / "attempts"
+        initialize(journal)
+        step = (uid(20), A, B, uid(200), kind)
+        sender, recipient = (A, B) if kind == "request" else (B, A)
+        original = {"id": uid(200), "text": "Hello"}
+        intent = dict(sender=sender, recipient=recipient, route=uid(60), generation=1,
+                      expiry=END, body="Hello" if kind == "request" else "Hi", purpose="hello")
+        evidence = root / "independent"
+        calls = []
+
+        def witness(key, value, *, create):
+            record = json.dumps([key, value])
+            if create:
+                try:
+                    with evidence.open("x") as out:
+                        out.write(record)
+                except FileExistsError:
+                    return False
+            return evidence.exists() and evidence.read_text() == record
+
+        def visit(problem, wanted=intent):
+            if reserve(journal, step, original, wanted, sender, witness) is not True:
+                return
+            if problem == "crash" or recover(journal, step, original, witness) != (wanted, sender):
+                return
+            allowed = problem != "withdraw"
+            now = END if problem == "cutoff" else NOW
+            if not allowed or now >= wanted["expiry"]:
+                return
+            calls.append(deepcopy(wanted))
+            if problem != "lost_response":
+                return "accepted"
+
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            results = list(pool.map(visit, [interruption] * 3))
+        expected = [intent] if interruption in ("none", "lost_response") else []
+        self.assertEqual(calls, expected)
+        self.assertEqual(results.count("accepted"), int(interruption == "none"))
+        for _ in range(2):
+            visit("none")
+            self.assertEqual(recover(journal, step, original, witness), (intent, sender))
+        for change in [dict(route=uid(61)), dict(generation=2), dict(body="changed")]:
+            visit("none", intent | change)
+        visit("withdraw")
+        pin = evidence.read_text()
+        evidence.unlink()
+        self.assertIsNone(recover(journal, step, original, witness))
+        visit("none")
+        evidence.write_text(pin)
+        journal.unlink()
+        initialize(journal)  # Simulate restoring an old, empty backup.
+        visit("none")
+        self.assertIsNone(recover(journal, step, original, witness))
+        self.assertEqual(calls, expected)
