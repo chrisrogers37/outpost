@@ -35,7 +35,6 @@ class Contacts(unittest.TestCase):
             for i, person in enumerate(PEOPLE)}
         self.mail = dict(zip(PEOPLE, ["a@example.org", "b@example.org", "c@example.org",
                                      "d@example.org", "e@example.org"]))
-        self.projects = {A: {1}, B: {2}, C: {1, 2}, D: {1}, E: {2}}
         self.checked_in = set(PEOPLE)
         self.blocked = set()
         self.paused = set()
@@ -67,7 +66,6 @@ class Contacts(unittest.TestCase):
                 match = resolve(*self.inputs(viewer, target), target)
                 self.assertEqual(match["route"]["destination"], self.mail[target])
                 self.assertIsNone(person["reported_at"])
-        self.assertFalse(self.projects[A] & self.projects[B])
         self.assertEqual(resolve(*self.inputs(A, A), A), {"status": "denied"})
         self.assertEqual(resolve(*self.inputs(), "Sam"), {"status": "invalid"})
 
@@ -180,6 +178,20 @@ class Contacts(unittest.TestCase):
             return (levels.get(q["message_id"]) == "declared" and pickup
                     and levels.get(reply["message_id"]) == "signed" and reply["parent_id"] == q["message_id"])
 
+        # The exact same pair can exchange a greeting while their project grants are disjoint.
+        a, b = q["sender_id"], q["recipient_id"]
+        pins, view = self.inputs(A, B)
+        view.update(outpost_id=scope[0], viewer_id=a, target_id=b, members=[
+            {field: person[field] for field in ("instance_id", "display_name", "role",
+                                                "capabilities", "reported_at")}
+            | dict(profile_key=uid(200+i), modes=["native"])
+            for i, person in enumerate(doc["participants"])])
+        view["route"] = dict(instance_id=b, mode="native", destination=uid(372))
+        pins.update(outpost_id=scope[0], viewer_id=a, digest=digest(view))
+        self.assertEqual(resolve(pins, view, b)["status"], "ok")
+        separate_projects = {(outpost, project if actor == a else uid(800), actor, purpose): grant
+                             for (outpost, project, actor, purpose), grant in policy.items()}
+        self.assertFalse(recovered(doc, separate_projects))
         self.assertFalse(recovered(doc, {}))
         self.assertTrue(recovered(load("personal.fixture.json"), policy))
         self.assertFalse(recovered(dict(doc, observations=[]), policy))

@@ -135,14 +135,17 @@ Use only the five approved personal installations, their existing connections an
 
 **Question.** Can one checked-in assistant wake another with a synthetic greeting before a scheduled visit? This was an operator-assisted channel test with existing connections. No new package was installed into a provider. No recipient was prompted after the request.
 
-**Reproduce within an approved window.** In Grok Bot, select each exact Bot in turn. Ask privately for read-only confirmation of its own assigned mailbox, native teammate ID for its peer and next existing routine slot. Inspect the Agents' current status. From the sender alone request one priority 1:1 to the confirmed ID, including an expiring synthetic marker and an optional one-time acknowledgment. Open the sender's **Open exchange** and check both timestamps against the recipient's ordinary slot.
+**Reproduce within an approved window.** In Grok Bot, select each exact Bot in turn. Ask privately for read-only confirmation of its own assigned mailbox, native teammate ID for its peer and next existing routine slot. Inspect each Bot’s current status. From the sender alone request one priority 1:1 to the confirmed ID, including an expiring synthetic marker and an optional one-time acknowledgment. Open the sender's **Open exchange** and check both timestamps against the recipient's ordinary slot.
 
-On personal dot web use **Profile → Customize** to verify dotmail. In Muse desktop confirm the assistant's own mail address. Use the sender's private chat to request one synthetic message from its own address, no other recipients and no retries. Check the receiver's avatar → **Mail** for a matching preview and **Activity** for an inbound run. Leave the message unopened. Use the existing personal Duet channel only after confirming the enrolled account. Stop at onboarding or account mismatch.
+On personal dot web use **Profile → Customize** to verify dotmail. In Muse desktop confirm the assistant's own mail address. Use the sender's private chat to request one synthetic message from its own address, no other recipients and no retries. Check the receiver's avatar → **Mail** for a matching preview and **Activity** for an inbound run. Leave the message unopened. In Muse Mail settings, read the background check description without changing it. Never add a peer to the owner's verified addresses. In Duet web, confirm the enrolled account and existing setup channel. Ask for a read-only inventory of Duet-owned routes and inbound triggers. Stop at onboarding or account mismatch.
 
 | Observation | Supported conclusion |
 | --- | --- |
 | BC · sender's exchange showed a priority greeting and the exact acknowledgment 14 seconds apart. C changed from idle to working before its next regular slot. B recognized the reply and stopped. | Unprompted response with strong timing evidence. No independent recipient trigger log was captured. The acknowledgment is not a fresh CB request. |
 | dM · dotmail queued the request and Muse Mail showed the exact matching request in its Inbox. | Cross-provider receipt confirmed. Delivery alone gives no wake or reply credit. |
 | Neither Bot had an assigned AgentMail inbox. Both could see the integration. | No approved direct mail route for these Bots. No mailbox was created. |
+| Duet · the original setup channel reported no assistant-owned mailbox or external peer trigger. | No approved route in that session. No inference about other accounts. |
+
+The existing Muse background mail switch was on and described periodic checks. A received message alone cannot distinguish filtering, polling, or an event wake. The remaining directions and any later developments belong in the [field log](https://github.com/chrisrogers37/outpost/issues/46).
 
 Keep the exact timing, route bindings and unredacted receipts in the private trial log. Only native conversation and email history remain. No temporary jobs, credentials or new permissions were introduced.
