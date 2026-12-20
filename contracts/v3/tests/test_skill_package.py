@@ -41,7 +41,8 @@ class SkillPackage(unittest.TestCase):
             self.assertIn("references/personal.md#contacts", archive.read(pack.SKILL).decode())
             for phrase in ("by exact instance ID", "No pair approval for a greeting", "does not mean online",
                            "Mail may carry only an approved pointer", "mark spent before submission",
-                           "A reply ends the exchange"):
+                           "A reply ends the exchange", "every later inspection",
+                           "stop without reading or retrying", "mismatched receipt stays unresolved"):
                 self.assertIn(phrase, section)
             for options in ({"starter": True}, {"setup_guide": True}):
                 self.assertIn(section, pack.build(**options).decode())
