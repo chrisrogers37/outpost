@@ -38,7 +38,7 @@
       "update": "One shared software copy per computer. Every Bot must separately load and report its edition on its own routine. Scheduled updates unqualified.",
       "scheduling": "Check Routines in this Bot’s details. Verify the saved schedule and pause switch for each Bot. Two Bots found a prefixed brief on temporary schedules. One later dated routine stayed enabled past its deadline.",
       "proof": "Native runs matched replies. Shared writer cannot identify the Bot.",
-      "connection": "Personal Notion access through connected apps shared across Bots. On one computer two Bots exchanged a priority teammate greeting and acknowledgment. An AgentMail connection alone assigned neither Bot a mailbox.",
+      "connection": "Personal Notion access through connected apps shared across Bots. Check the current Bot and the exact teammate ID for a native 1:1 before considering email. Direct handoffs worked in both directions in the app. A shared Slack channel can restrict a personal Bot. No AgentMail inbox is required for native contact.",
       "limits": "Overlapping routines shared a test journal. All Bots share the computer. Independent recovery and project isolation remain unproved."
     },
     {

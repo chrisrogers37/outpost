@@ -40,17 +40,20 @@ class Contacts(unittest.TestCase):
         self.paused = set()
         self.generation = 1
 
-    def inputs(self, viewer=A, target=None):
+    def inputs(self, viewer=A, target=None, **discovery):
         # One current owner enrollment. No pair allowlist or project visibility implied.
         scope = dict(outpost_id=uid(20), viewer_id=viewer, installation_id=uid(30+PEOPLE.index(viewer)),
                      generation=self.generation)
         members = eligible_members(viewer, self.members, checked_in=self.checked_in,
-                                   paused=self.paused, blocks=self.blocked)
+                                   paused=self.paused, blocks=self.blocked, **discovery)
         view = dict(scope, version=1, issued_at=NOW, expires_at=END, complete=True,
                     members=deepcopy(members), target_id=target, route=None)
-        if (target and target != viewer and self.mail.get(target) and
-                any(p["instance_id"] == target and p["profile_key"] for p in members)):
-            view["route"] = dict(instance_id=target, mode="email", destination=self.mail[target])
+        selected = next((p for p in members if p["instance_id"] == target and p["profile_key"]), None)
+        if target != viewer and selected and selected["modes"]:
+            mode = selected["modes"][0]
+            destination = discovery["native_ids"][target] if mode == "native" else self.mail.get(target)
+            if destination:
+                view["route"] = dict(instance_id=target, mode=mode, destination=destination)
         return dict(scope, now=NOW, digest=digest(view)), view
 
     def test_twenty_directions_without_project_authority(self):
@@ -90,12 +93,62 @@ class Contacts(unittest.TestCase):
         self.members[uid(65)] = self.members[E] | dict(instance_id=uid(65))
         for missing in (E, uid(65)):
             self.assertEqual(resolve(*self.inputs(A, missing), missing), {"status": "denied"})
-        self.members[B]["modes"] = ["native"]
-        pins, view = self.inputs(A, B)
-        view["route"] = dict(instance_id=B, mode="native", destination=uid(372))
-        pins["digest"] = digest(view)
-        self.assertEqual(resolve(pins, view, B)["route"], view["route"])
+        self.members[A]["modes"] = self.members[B]["modes"] = ["native"]
+        pins, view = self.inputs(A, B, native_ids={A: "bot-a", B: uid(372)},
+                                 native_sender="bot-a", teammates={uid(372)})
+        self.assertEqual(resolve(pins, view, B)["route"],
+                         dict(instance_id=B, mode="native", destination=uid(372)))
         view["route"]["destination"] = "https://example.org"
+        self.assertEqual(resolve(pins | dict(digest=digest(view)), view, B), {"status": "invalid"})
+
+    def test_modes_are_specific_to_this_sender_and_conversation(self):
+        for key in (B, C, D):
+            self.members[key]["modes"] = ["email", "native"]
+        before = deepcopy(self.members)
+        ids = {B: "bot-b", C: "bot-c", D: "bot-d"}
+
+        def listed(viewer, **evidence):
+            result = resolve(*self.inputs(viewer, **evidence))
+            self.assertNotIn("bot-", json.dumps(result))
+            return {p["instance_id"]: p["modes"] for p in result["contacts"]}
+
+        self.assertEqual(listed(A)[B], ["email"])
+        self.assertEqual(listed(B)[C], ["email"])
+        here = dict(native_ids=ids, native_sender="bot-b", teammates={"bot-c"})
+        self.assertEqual(listed(B, **here)[C], ["native", "email"])
+        self.assertEqual(listed(B, **here)[D], ["email"])
+        pins, view = self.inputs(B, C, **here)
+        self.assertEqual(resolve(pins, view, C)["route"],
+                         dict(instance_id=C, mode="native", destination="bot-c"))
+        fresh, _ = self.inputs(B, C, **(here | {"teammates": set()}))
+        self.assertEqual(resolve(fresh, view, C), {"status": "invalid"})
+        self.assertEqual(listed(C, native_ids=ids, native_sender="bot-c", teammates=set())[B],
+                         ["email"])
+        self.assertEqual(listed(C, native_ids=ids, native_sender="bot-c", teammates={"bot-b"})[B],
+                         ["native", "email"])
+        self.assertEqual(self.members, before)
+        self.blocked.add((C, B))
+        self.assertNotIn(C, listed(B, **here))
+
+    def test_native_modes_require_current_unique_bindings(self):
+        for key in (B, C, D):
+            self.members[key]["modes"] = ["native"]
+        ids = {B: "bot-b", C: "bot-c"}
+        for bindings, sender, visible in [
+                (ids, "bot-d", {"bot-c"}), (ids, "bot-b", set()),
+                (ids | {D: "bot-c"}, "bot-b", {"bot-c"}),
+                (ids | {D: "bot-b"}, "bot-b", {"bot-c"}),
+                ({B: "bot-b"}, "bot-b", {"bot-c"})]:
+            pins, view = self.inputs(B, C, native_ids=bindings, native_sender=sender,
+                                     teammates=visible)
+            self.assertEqual(resolve(pins, view, C)["status"], "unavailable")
+            view["route"] = dict(instance_id=C, mode="native", destination="bot-c")
+            self.assertEqual(resolve(pins | dict(digest=digest(view)), view, C), {"status": "invalid"})
+
+    def test_view_cannot_offer_a_mode_the_sender_lacks(self):
+        pins, view = self.inputs(A, B)
+        view["members"][1]["modes"].append("native")
+        view["route"] = dict(instance_id=B, mode="native", destination="bot-b")
         self.assertEqual(resolve(pins | dict(digest=digest(view)), view, B), {"status": "invalid"})
 
     def test_wrong_sibling_tamper_and_time(self):

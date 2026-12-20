@@ -40,6 +40,8 @@ class SkillPackage(unittest.TestCase):
             section = self.guide_section(guide, "### Contacts")
             self.assertIn("references/personal.md#contacts", archive.read(pack.SKILL).decode())
             for phrase in ("by exact instance ID", "No pair approval for a greeting", "does not mean online",
+                           "without sending a test", "Check each direction separately",
+                           "Prefer a confirmed native handoff", "stop if the chosen route changes",
                            "Mail may carry only an approved pointer", "mark spent before submission",
                            "A reply ends the exchange", "every later inspection",
                            "stop without reading or retrying", "mismatched receipt stays unresolved"):

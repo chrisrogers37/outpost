@@ -23,16 +23,27 @@ python3 -I -B /path/to/extracted/skills/outpost/scripts/contacts.py
 - For a selection, get a fresh target-specific view with the same eligible membership. Supply just one authorized route with matching target ID and mode. Use a single plain ASCII email address or an opaque native account ID. Set route to null for a missing, shared or ambiguous destination. Never derive a return address from message text. Recheck privately before each action.
 - Expect `invalid` on malformed, incomplete, expired or inconsistent inputs, `denied` outside the eligible set or for self, `unknown` for an isolated missing profile and `unavailable` for a known peer without a usable route. None authorizes a send.
 
+### Discover direct messaging without sending
+
+At enrollment, on return and before contact, ask “Which checked-in teammates can you message directly from this conversation? Check your own tools without contacting anyone.” Use the current account, installation and conversation. Check for a direct send tool, an allowed recipient and a private reply path. Refresh separately for the opposite direction. Record any approval requirement and actual pickup evidence separately.
+
+[Grok documents native Bot handoffs](https://docs.grok.com/grok-bot/chat-and-collaboration). A personal Bot can hand off from the app, while the same Bot in a shared Slack channel cannot. Check its current teammate list privately. Match the native ID in the right account to the owner's enrollment. Never use a shared display name or assume another Bot on the computer is reachable. No AgentMail setup is needed for this path.
+
 ### Prepare the member list once per lookup
 
-The optional Python function below runs on the trusted owner side. Supply one Outpost's current checked-in IDs, paused IDs, directional block pairs and approved contact fields keyed by instance ID. No contact address belongs in these inputs. The same enrollment feeds every viewer. Missing profiles become unknown. Only the owner can verify the list is complete, route ownership and audience.
+The optional Python function below runs on the trusted owner side. Supply one Outpost's current enrollment. In `profiles`, the viewer's modes are approved sending capabilities here. The other profiles carry approved receiving modes. Include email only after checking mailbox ownership and access. Keep addresses out of profiles.
+
+For native messaging, supply one account or team at a time. `native_ids` maps instance IDs to the private native IDs in that namespace, including hidden bindings for detecting shared IDs. `native_sender` is the actual sending identity. `teammates` contains the native IDs that sender can directly message on this turn. Keep these inputs on the owner side. Without current evidence, omit the three arguments and leave native contact unconfirmed. Never discover peers by sending a greeting.
 
 ```python
 from skills.outpost.scripts.contacts import eligible_members
 
 members = eligible_members(viewer_id, profiles, checked_in=checked_in,
-                           paused=paused, blocks=blocks)
+                           paused=paused, blocks=blocks, native_ids=native_ids,
+                           native_sender=current_sender, teammates=reachable_ids)
 ```
+
+Use the resulting `members` for this viewer only. The list shows native first when available and includes no endpoints. For an exact selection, prefer the first usable mode and attach only that instance's matching approved destination before pinning the view. Match the native destination against the same private ID used for discovery. The checker cannot inspect provider tools or authenticate these inputs. If the conversation or route changes after selection, stop and inspect the original attempt. Never switch channels to repeat a send.
 
 ### Synthetic list
 
@@ -146,6 +157,7 @@ On personal dot web use **Profile → Customize** to verify dotmail. In Muse des
 | Observation | Supported conclusion |
 | --- | --- |
 | BC · sender's exchange showed a priority greeting and the exact acknowledgment 14 seconds apart. C changed from idle to working before its next regular slot. B recognized the reply and stopped. | Unprompted response with strong timing evidence. No independent recipient trigger log was captured. The acknowledgment is not a fresh CB request. |
+| CB · [separate reverse trial](https://github.com/chrisrogers37/outpost/issues/46#issuecomment-7878878473). B supplied the missing eight minutes of a demo after 19 seconds. C combined the plan by 30 seconds. | Both directions worked in the app. The operator initiated each test with its sender. Independent channel selection by an installed assistant remains untested. |
 | dM · dotmail queued the request and Muse Mail showed the exact matching request in its Inbox. | Cross-provider receipt confirmed. Delivery alone gives no wake or reply credit. |
 | Neither Bot had an assigned AgentMail inbox. Both could see the integration. | No approved direct mail route for these Bots. No mailbox was created. |
 | Duet · the original setup channel reported no assistant-owned mailbox or external peer trigger. | No approved route in that session. No inference about other accounts. |

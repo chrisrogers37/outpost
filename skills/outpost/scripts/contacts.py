@@ -1,4 +1,5 @@
 """Read one private Contacts projection. The caller authenticates the owner and viewer."""
+from collections import Counter
 from datetime import datetime
 from hashlib import sha256
 import json
@@ -9,6 +10,7 @@ from uuid import UUID
 
 SCOPE = {"outpost_id", "viewer_id", "installation_id", "generation"}
 PUBLIC = ("instance_id", "display_name", "role", "capabilities", "reported_at", "modes")
+NATIVE_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,127}")
 INVALID = {"status": "invalid"}
 
 
@@ -37,8 +39,9 @@ def label(text):
             and text.isprintable() and "@" not in text)
 
 
-def eligible_members(viewer, profiles, *, checked_in, paused, blocks):
-    """Owner side only. Supply one Outpost's current enrollment, without addresses."""
+def eligible_members(viewer, profiles, *, checked_in, paused, blocks,
+                     native_ids=None, native_sender=None, teammates=()):
+    """Owner side only. Match one provider namespace against this turn's direct peers."""
     identity(viewer)
     active = set(checked_in).difference(paused)
     if viewer not in active:
@@ -55,7 +58,31 @@ def eligible_members(viewer, profiles, *, checked_in, paused, blocks):
         row = profiles.get(key, {"instance_id": key, "profile_key": None})
         require(row["instance_id"] == key)
         result.append(row)
-    directory(result)
+    people = directory(result)
+    if not people.get(viewer):
+        return []
+
+    # Include even hidden bindings in the ambiguity check. Never export the mapping.
+    ids = {} if native_ids is None else native_ids
+    require(isinstance(ids, dict) and isinstance(teammates, (set, frozenset, list, tuple)))
+    for key, value in ids.items():
+        identity(key)
+        require(isinstance(value, str) and NATIVE_ID.fullmatch(value))
+    counts = Counter(ids.values())
+    sender_matches = (native_sender is not None and native_sender == ids.get(viewer)
+                      and counts[native_sender] == 1)
+    visible = set(teammates) if sender_matches else set()
+    enabled = people[viewer]["modes"]
+    for index, row in enumerate(result):
+        key = row["instance_id"]
+        if key == viewer or not people[key]:
+            continue
+        modes = set(enabled).intersection(row["modes"])
+        peer = ids.get(key)
+        if peer is None or counts[peer] != 1 or peer not in visible:
+            modes.discard("native")
+        # The same enrollment may be used by a different sender on the next call.
+        result[index] = row | {"modes": [m for m in ("native", "email") if m in modes]}
     return result
 
 
@@ -121,7 +148,7 @@ def check_route(route, target, person):
         require(len(value) <= 254 and re.fullmatch(
             r"[A-Za-z0-9_+-]+(?:\.[A-Za-z0-9_+-]+)*@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+", value))
     else:
-        require(re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,127}", value))
+        require(NATIVE_ID.fullmatch(value))
 
 
 def resolve(pins, view, target_id=None):
@@ -130,6 +157,9 @@ def resolve(pins, view, target_id=None):
         issued = check_scope(pins, view, target_id)
         peers = directory(view["members"], issued)
         viewer = peers.pop(pins["viewer_id"], None)
+        if viewer:
+            enabled = set(viewer["modes"])
+            require(all(not peer or enabled.issuperset(peer["modes"]) for peer in peers.values()))
         route = view["route"]
         if route is not None:
             require(viewer and target_id and peers.get(target_id))
