@@ -7,6 +7,7 @@ Outpost is a privileged interface to autonomous software agents. A seemingly har
 | Assistant impersonation | Individually revocable credentials bound to canonical external actor identity; host checks exact target and grant generation |
 | Confused deputy | Separate owner, sender and recipient; capability and project scopes at admission and reads; no implicit human authority |
 | Prompt injection | Do not let retrieved content grant permissions or direct unrelated actions; enforce protected operations outside prompts; test injected instructions |
+| Project responsibility | Treat a lead, accepted handoff and proposed answer as advice. Recheck each reader and writer independently. Read extended answers only in scope and verify the entire note against the original. No claim, decision or execution follows. |
 | Broad native access | No generic shell, tmux, SSH, filesystem, database, network proxy or arbitrary core endpoint exposure; least-privilege OS/process identity |
 | Replay and duplicate work | Stable request identity, canonical conflict checks, durable receipts and inspection; no automatic replay after unknown effects |
 | Revocation race | Recheck local grants at relevant admission/delivery/read boundaries; specify in-flight behavior, distinguish requested from applied revocation |

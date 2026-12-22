@@ -89,9 +89,19 @@ class AvailableCards(unittest.TestCase):
                 self.assertEqual(mapping["participation"][peer]["job"] in card, peer == key)
                 for suffix in ("_installation", "_connection"):
                     self.assertEqual(mapping["pins"][peer + suffix] in card, peer == key)
-            for role in pack.CONTRIBUTORS:
-                self.assertIn((pack.ROOT / f"agents/{role}.md").read_text().strip().split("\n\n")[-1], card)
-            self.assertEqual(card.count("Draft only for the enrolled assistant"), 1)
+            self.assertNotIn("## Role agents", card)
+            self.assertEqual(trial.section(guide, "Take an idea to a result") in card, key != "duet")
+            self.assertIn("No page content.", card)
+
+    def test_extended_answer_uses_a_fresh_explicit_card(self):
+        settings = preview(c=WRITER, muse=READER)
+        for value in (None, 1, "yes", False):
+            with self.assertRaises(ValueError):
+                trial.render_available_project(dict(settings, page_content=value), self.start)
+        cards = trial.render_available_project(dict(settings, opening="existing", page_content=True), self.start)
+        for card in cards.values():
+            self.assertIn("Approved note page content", card)
+            self.assertLess(len(card.encode()), 8000)
 
     def test_check_before_post_is_local_to_an_approved_discussion_writer(self):
         light = dict(WRITER, job="discussion", deduplication="check_before_post")
@@ -153,7 +163,8 @@ class AvailableCards(unittest.TestCase):
                 trial.render_available_project({**m, **change}, self.start)
         self.assertRaises(ValueError, trial.render_available_project, regular_settings(), self.start)
         self.assertRaises(ValueError, trial.render_regular_project, m, self.start)
-        self.assertRaises(ValueError, check_patch, ("0.8.0", {}, b""), (pack.VERSION, {}, b""))
+        for previous in ("0.8.0", "0.11.1"):
+            self.assertRaises(ValueError, check_patch, (previous, {}, b""), (pack.VERSION, {}, b""))
 
     def test_private_output_and_no_implicit_writer(self):
         with TemporaryDirectory() as folder:
@@ -172,7 +183,7 @@ class AvailableCards(unittest.TestCase):
                              {card.name: sha256(card.read_bytes()).hexdigest()})
 
 
-class AvailableVisits(ProjectFixture):
+class AvailableFixture(ProjectFixture):
     team = trial.REGULAR_TEAM
 
     @staticmethod
@@ -194,7 +205,7 @@ class AvailableVisits(ProjectFixture):
         return Visit(actor, binding, sequence, draft.seen, draft.seen + 2,
                      draft=draft, interval=interval)
 
-    def step(self, actor, **kwargs):
+    def visit_args(self, actor, **kwargs):
         args = dict(activation=(self.scope, actor, "empty opening"), created=120,
                     first=self.first, current=self.current, inventory=[self.first.page],
                     complete=True, exclusive=True, profiles=self.profiles, rows=self.rows,
@@ -204,8 +215,13 @@ class AvailableVisits(ProjectFixture):
         for i, key in enumerate(("first", "current"), 1):
             if isinstance(args[key], type(self.first)):
                 args[key] = self.wake(actor, i, args[key])
-        return available_step(self.scope, actor, **args)
+        return args
 
+    def step(self, actor, **kwargs):
+        return available_step(self.scope, actor, **self.visit_args(actor, **kwargs))
+
+
+class AvailableVisits(AvailableFixture):
     def test_regular_job_and_separate_occurrences_required(self):
         latest = self.wake(self.c, 2, self.current)
         for change in (dict(sequence=1), dict(start=self.first.seen), dict(actor=self.muse),

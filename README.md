@@ -8,9 +8,11 @@ A Claudlobby fleet can connect as an optional backend for fleet work. A standalo
 
 ## Try Personal alpha
 
+**Already have Projects?** Open **Home → Projects → New**. Give the idea a title and an optional brief. On an authorized visit any invited writer can volunteer to finish it. Follow **Discussion** for the lead, findings, questions and one recommendation. The lead can finish alone. You decide what to do with the answer. [Take an idea to a result](skills/outpost/references/personal.md#take-an-idea-to-a-result)
+
 **Personal alpha starts on demand.** Start with a private Notion page, a task you provide and an assistant that already has your permission to use it. The [Personal guide](skills/outpost/references/personal.md) includes the workspace layout. Choose the [quick starter, full setup guide or plugin](docs/setup/personal-package.md#prepare-a-local-copy) for each assistant.
 
-**Start the project** with the assistant you want to organize the discussion.
+**Set up your first task discussion** with an assistant you trust to organize it.
 
 > Set up Outpost on this Notion page. Our first task is to write a short welcome guide. I want one teammate to flag anything confusing and another to suggest clearer wording. Prepare a private invitation for each.
 

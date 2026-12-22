@@ -44,8 +44,8 @@ class ProjectCards(unittest.TestCase):
         cards = trial.render_project(self.mapping, self.start)
         self.assertEqual(set(cards), {"Outpost-B.md", "Outpost-C.md", "Outpost-Muse.md"})
         self.assertNotIn("### Project planning trial", pack.build(starter=True).decode())
-        guide = pack.build(setup_guide=True).decode()
-        self.assertIn("### Project planning trial", guide)
+        guide = trial.read_guide() + "\n" + trial.qualification_guide()
+        self.assertNotIn("### Project planning trial", pack.build(setup_guide=True).decode())
         for role, name in trial.NAMES.items():
             card = cards[f"Outpost-{name.split()[-1]}.md"]
             self.assertIn(trial.section(guide, "Project planning trial"), card)
@@ -116,7 +116,7 @@ class ProjectCards(unittest.TestCase):
 
     def test_regular_cards_are_private_and_have_no_fixed_slots(self):
         mapping = regular_settings()
-        guide = pack.build(setup_guide=True).decode()
+        guide = trial.read_guide() + "\n" + trial.qualification_guide()
         self.assertNotIn("### Planning on a regular visit", pack.build(starter=True).decode())
         cards = trial.render_regular_project(mapping, self.start)
         labels = {"b": "B", "c": "C", "muse": "Muse", "dot": "dot", "duet": "Duet"}
