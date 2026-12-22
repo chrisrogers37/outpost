@@ -472,7 +472,7 @@ def render_available_project(mapping, start):
             check = team[key].get("deduplication", "reserve") == "check_before_post"
             policy = section(guide, "Check before posting" if check else "Reserved project send")
             action = f"Recipient {REGULAR_TEAM[recipients[key]]} only. Two notes maximum.\n\n{post}\n\n{policy}"
-        cards[f"Outpost-{name.split()[-1]}.md"] = f"""# Personal {package_skill.VERSION} · {name} · {team[key]['mode']}
+        card = f"""# Personal {package_skill.VERSION} · {name} · {team[key]['mode']}
 
 Run {pins['run']} · grant {pins['grant']} · audience {pins['audience']}
 Job {job} every {team[key]['interval_minutes']} minutes · installation {pins[key + '_installation']} · connection {pins[key + '_connection']}
@@ -489,6 +489,9 @@ Finish contributions and readbacks before {project_time(start, 1380)}. Stop befo
 
 {action}
 """
+        if len(card.encode()) >= 8000:
+            raise ValueError("project instructions exceed the private card limit")
+        cards[f"Outpost-{name.split()[-1]}.md"] = card
     return cards
 
 

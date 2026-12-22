@@ -101,6 +101,16 @@ class AvailableCards(unittest.TestCase):
         cards = trial.render_available_project(dict(settings, opening="existing", page_content=True), self.start)
         for card in cards.values():
             self.assertIn("Approved note page content", card)
+            self.assertIn("Full answer on this note", card)
+            self.assertLess(len(card.encode()), 8000)
+
+    def test_every_writer_fits_with_maximum_job_names_and_existing_work(self):
+        writers = {key: dict(WRITER, job=key.ljust(128, "-"), recipient="b" if key != "b" else "c")
+                   for key in trial.REGULAR_TEAM}
+        mapping = dict(preview(**writers), opening="existing", page_content=True)
+        cards = trial.render_available_project(mapping, self.start)
+        self.assertEqual(len(cards), len(writers))
+        for card in cards.values():
             self.assertLess(len(card.encode()), 8000)
 
     def test_check_before_post_is_local_to_an_approved_discussion_writer(self):

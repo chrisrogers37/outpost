@@ -200,7 +200,7 @@ class SkillPackage(unittest.TestCase):
         daily = section(guide, "Take an idea to a result")
         for edition in (setup, starter):
             self.assertIn(daily, edition)
-        for phrase in ("even if nobody replies", "Stay responsible", "owner can make",
+        for phrase in ("Full answer on this note", "even if nobody replies", "Stay responsible", "owner can make",
                        "A blocker leaves the work open", "visibly", "A byline is self-declared"):
             self.assertIn(phrase, daily)
         intake = self.guide_section(guide, "### First setup of a title-only page")

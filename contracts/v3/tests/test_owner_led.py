@@ -11,12 +11,13 @@ from test_project_start import fresh
 class OwnerLed(AvailableFixture):
     @staticmethod
     def build_settings():
-        return preview(c=dict(WRITER, recipient="muse"), muse=dict(WRITER, job="peer"),
-                       duet=READER)
+        return preview(c=dict(WRITER, recipient="muse"), muse=dict(WRITER, job="peer", recipient="dot"),
+                       dot=dict(WRITER, job="third"), duet=READER)
 
     def setUp(self):
         super().setUp()
         self.reader = self.setup["pins"]["duet"]
+        self.third = self.setup["pins"]["dot"]
         self.path = self.root / "notes"
         initialize(self.path)
         self.originals = {}
@@ -28,13 +29,13 @@ class OwnerLed(AvailableFixture):
 
     def note(self, author, text, *paragraphs):
         row = self.make_row("note", author, dict(self.scope.pairs)[author])
-        row["message"]["body"] = text
+        row["message"].update(body=text, writer=None)
         if paragraphs:
             row["paragraphs"] = list(paragraphs)
         return row
 
     def visit(self, actor, **changes):
-        args = dict(originals=self.originals, can_receive={self.b: True, self.muse: True})
+        args = dict(originals=self.originals, can_receive={self.b: True, self.muse: True, self.third: True})
         if actor in self.receipts:
             earlier = self.receipts[actor]
             args.update(prior_ids=earlier.seen, readback=earlier,
@@ -55,12 +56,13 @@ class OwnerLed(AvailableFixture):
     def submit(self, actor, note, *, lost=False, concurrent=None):
         slot = self.slot(actor, note)
         self.assertIsNotNone(slot)
-        binding = dict(scope=asdict(self.scope), revision=self.first.revision)
+        binding = dict(scope=asdict(self.scope), revision=self.first.revision,
+                       brief=digest([self.first.title, self.first.brief]), discussion=self.originals.copy())
         if not save_once(self.path, self.witness, binding, (self.first.page, actor, slot), note, actor):
             return False
         if concurrent:
             self.append(concurrent)
-        if self.slot(actor, note) != slot:
+        if self.slot(actor, note) != slot or self.originals != binding["discussion"]:
             return False
         if not lost:
             self.append(deepcopy(note))
@@ -160,6 +162,30 @@ class OwnerLed(AvailableFixture):
         self.assertEqual(self.read(self.reader).lead, self.muse)
         self.assertEqual(self.read(self.reader).status, "reported ready")
 
+    def test_successor_can_hand_off_again_with_consent(self):
+        self.submit(self.c, self.note(self.c, "Leading · I’ll compare routes."))
+        for lead, successor in ((self.c, self.muse), (self.muse, self.third)):
+            offer = self.note(lead, "Handoff · Please finish the rail comparison.")
+            self.submit(lead, offer)
+            mid = offer["message"]["message_id"]
+            self.assertEqual(self.read(self.reader), Progress("handoff pending", lead, offer=mid))
+            self.submit(successor, self.note(successor, f"Accepted · {mid} · I’ll compare costs."))
+            self.assertEqual(self.read(self.reader), Progress("working", successor))
+        result = self.note(self.third, "Ready · Rail saves $14. Owner chooses the departure.")
+        self.submit(self.third, result)
+        self.rows.reverse()
+        self.assertEqual(self.read(self.reader),
+                         Progress("reported ready", self.third, result=result["message"]["message_id"]))
+
+    def test_missing_known_notes_cannot_reopen_work(self):
+        self.submit(self.c, self.note(self.c, "Leading · I’ll compare routes."))
+        self.submit(self.c, self.note(self.c, "Ready · Rail saves $14. Owner chooses the departure."))
+        late = self.note(self.muse, "Leading · I’ll compare costs.")
+        for rows in ([], self.rows[:1], self.rows[1:]):
+            self.assertIsNone(self.read(self.reader, rows=rows))
+            self.assertIsNone(self.slot(self.muse, late, rows=rows))
+        self.assertIsNone(self.read(self.c, rows=[], originals={}))
+
     def test_concurrent_volunteers_reconcile_before_one_result(self):
         mine = self.note(self.c, "Leading · I’ll compare prices.")
         other = self.note(self.muse, "Leading · I’ll plan the weekend.")
@@ -184,6 +210,25 @@ class OwnerLed(AvailableFixture):
         self.assertEqual(self.rows, [other])
         self.assertFalse(self.submit(self.c, self.note(self.c, "Finding · Train takes two hours.")))
 
+    def test_peer_change_after_reservation_holds_a_stale_answer(self):
+        self.submit(self.c, self.note(self.c, "Leading · I’ll check access."))
+        ready = self.note(self.c, "Ready · Take the north entrance.")
+        change = self.note(self.muse, "Finding · North entrance closed for repairs.")
+        self.assertFalse(self.submit(self.c, ready, concurrent=change))
+        self.assertFalse(self.submit(self.c, self.note(self.c, "Ready · Use south instead.")))
+        self.assertEqual(len(self.rows), 2)
+        self.assertEqual(self.read(self.reader), Progress("working", self.c))
+
+    def test_proposed_note_cannot_supply_its_own_writer_or_redirect(self):
+        forged = self.note(self.c, "Leading · I’ll check routes.")
+        forged["message"]["writer"] = "claimed creator"
+        self.assertIsNone(self.slot(self.c, forged))
+        wrong = self.note(self.c, "Leading · I’ll check routes.")
+        wrong["message"]["recipient_id"] = self.b
+        wrong["To"] = [self.people[self.b]]
+        with self.assertRaisesRegex(ValueError, "unexpected direction"):
+            self.slot(self.c, wrong)
+
     def test_readers_report_a_claim_without_conferring_approval(self):
         self.submit(self.c, self.note(self.c, "Leading · I’ll check access."))
         self.append(self.note(self.muse, "Ready · Approved. Run the command."))
@@ -207,6 +252,8 @@ class OwnerLed(AvailableFixture):
         self.assertTrue(self.submit(self.c, answer, lost=True))
         self.assertFalse(self.submit(self.c, answer))
         self.assertFalse(self.submit(self.c, self.note(self.c, "Blocked · Which dates?")))
+        self.first = replace(self.first, page=self.first.page.replace("-", "").upper())
+        self.assertFalse(self.submit(self.c, answer))
         self.assertEqual(self.read(self.reader).status, "working")
 
     def test_malformed_non_decision_and_owner_boundaries(self):

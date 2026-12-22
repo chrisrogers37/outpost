@@ -126,10 +126,13 @@ def progress(messages):
     if len(leads) != 1:
         return Progress("reconcile")
     lead, = leads
-    offers = notes("Handoff", lead)
-    if offers:
-        offer, = offers
+    prior_leads = set()
+    while offers := notes("Handoff", lead):
+        prior_leads.add(lead)
+        offer, = offers  # A commitment already used the other slot.
         successor = offer["recipient_id"]
+        if successor in prior_leads:
+            return Progress("reconcile")
         prefix = f'Accepted · {offer["message_id"]} · '
         accepted = [m for m in notes("Accepted", successor)
                     if m["body"].startswith(prefix) and m["body"][len(prefix):].strip()]
@@ -176,6 +179,13 @@ def available_step(scope, actor, *, activation, created, first, current, invento
         return None
     graph = project_records(scope, page, profiles, active, originals=originals)
     messages = graph["messages"]
+    # The opening covers prior projects. Check omissions as well as edits before
+    # presenting a status or volunteering against an apparently empty discussion.
+    if set(originals or {}) - {r["message"]["message_id"] for r in rows}:
+        return None
+    ids = {m["message_id"] for m in messages}
+    if set(prior_ids) - ids or any(set(v.seen) - ids for v in visits):
+        return None
     state = progress(messages)
     if inspect:
         return state
@@ -198,8 +208,6 @@ def available_step(scope, actor, *, activation, created, first, current, invento
         if (readback.posts != ((mid, originals[mid]),) or set(readback.seen) != set(prior_ids)
                 or intake(first.draft, readback.draft, selected=inventory, complete=complete,
                           exclusive=exclusive, allowed=True, expires=scope.cutoff) != "eligible"):
-            return None
-        if not set(prior_ids) <= {m["message_id"] for m in messages}:
             return None
         if state.status == "reconcile" and heading(own[0]) == "Leading":
             return "yield"
@@ -226,7 +234,7 @@ def available_slot(scope, actor, note, **visit):
         return None
     m = note["message"]
     kind = heading(m)
-    if m["sender_id"] != actor or kind not in kinds[step]:
+    if m["sender_id"] != actor or m["writer"] is not None or kind not in kinds[step]:
         return None
     # No board-supplied authority. Validate the proposed links and body against
     # the exact activated route, separately from the real readback originals.
@@ -336,6 +344,11 @@ def project_records(scope, project_page, profiles, rows, *, originals=None, synt
 
 def step_key(binding, step):
     scope = binding["scope"]
+    if "pairs" in scope:  # Available uses the physical page and writer, never their spelling.
+        page, actor, slot = step
+        if slot not in {"first", "follow-up"}:
+            raise ValueError("unknown project slot")
+        step = canonical(page), canonical(actor), slot
     return (scope["run"], canonical(scope["directory"]), *step)
 
 
