@@ -128,6 +128,11 @@ def read_guide():
     return (package_skill.ROOT / package_skill.GUIDE).read_text(encoding="utf-8")
 
 
+def qualification_guide():
+    exercises = package_skill.ROOT / "docs/setup/project-qualification.md"
+    return exercises.read_text(encoding="utf-8")
+
+
 def section(guide, title):
     heading = f"### {title}\n\n"
     if guide.count(heading) != 1:
@@ -276,7 +281,7 @@ def render_project(mapping, start):
     pins = project_pins(mapping, {"offset_seconds", "release_minute",
                                   "expiry_minute", "bound_seconds"})
     window = project_window(mapping, start)
-    source = read_guide()
+    source = read_guide() + "\n" + qualification_guide()
     guide = section(source, "Project planning trial") + "\n\n" + project_checks(source)
     roster = inbox_people("b", NAMES, pins)
     cards = {}
@@ -374,7 +379,7 @@ def render_resume_project(mapping, start):
     prior = [UUID(page) for page in pages]
     pins = parse_ids(mapping["pins"], prior)
     roster = roster_lines(REGULAR_TEAM, pins)
-    guide = read_guide()
+    guide = qualification_guide()
     common = section(guide, "Resume an existing project")
     cards = {}
     for key, job in jobs.items():
@@ -437,6 +442,12 @@ def render_available_project(mapping, start):
         jobs[key] = config["job"]
     check_jobs(jobs, start)
     fields = {"participation", "post_limit"}
+    content = "No page content."
+    if "page_content" in mapping:
+        if mapping["page_content"] is not True:
+            raise ValueError("require explicit approval for note page content")
+        fields.add("page_content")
+        content = "Approved note page content. Read and verify it in full."
     opening = "Empty directory"
     if "opening" in mapping:
         if mapping["opening"] != "existing":
@@ -451,9 +462,8 @@ def render_available_project(mapping, start):
     guide = read_guide()
     common = section(guide, opening) + "\n\n" + section(guide, "Available project visit")
     private = section(guide, "Private project draft")
-    post = section(guide, "Project contribution") + "\n\n" + section(guide, "Project message checks")
-    prompts = package_skill.agent_guide(package_skill.role_material(), package_skill.CONTRIBUTORS,
-                                       compact=True)
+    post = "\n\n".join(section(guide, title) for title in (
+        "Take an idea to a result", "Project contribution", "Project message checks"))
     cards = {}
     for key, job in jobs.items():
         name = REGULAR_TEAM[key]
@@ -462,7 +472,7 @@ def render_available_project(mapping, start):
             check = team[key].get("deduplication", "reserve") == "check_before_post"
             policy = section(guide, "Check before posting" if check else "Reserved project send")
             action = f"Recipient {REGULAR_TEAM[recipients[key]]} only. Two notes maximum.\n\n{post}\n\n{policy}"
-        cards[f"Outpost-{name.split()[-1]}.md"] = f"""# Personal {package_skill.VERSION} · {name} · {team[key]['mode']}
+        card = f"""# Personal {package_skill.VERSION} · {name} · {team[key]['mode']}
 
 Run {pins['run']} · grant {pins['grant']} · audience {pins['audience']}
 Job {job} every {team[key]['interval_minutes']} minutes · installation {pins[key + '_installation']} · connection {pins[key + '_connection']}
@@ -472,17 +482,16 @@ Project messages {pins['messages']} · view://{pins['messageview']}
 Participants {pins['participants']} · name | instance_id | profile page
 {roster}
 
-Start {project_time(start, 0)}. This scheduled check cannot create a project. Accept a new row after the verified opening at or after start and strictly before {project_time(start, 1200)}.
+Start {project_time(start, 0)}. {content} This scheduled check cannot create a project. Accept a new row after the verified opening at or after start and strictly before {project_time(start, 1200)}.
 Finish contributions and readbacks before {project_time(start, 1380)}. Stop before {project_time(start, 1440)}.
 
 {common}
 
 {action}
-
-## Role agents
-
-{prompts}
 """
+        if len(card.encode()) >= 8000:
+            raise ValueError("project instructions exceed the private card limit")
+        cards[f"Outpost-{name.split()[-1]}.md"] = card
     return cards
 
 
@@ -500,7 +509,7 @@ def render_regular_project(mapping, start):
         raise ValueError("expected five distinct existing job identifiers")
     check_jobs(jobs, start)
 
-    source = read_guide()
+    source = read_guide() + "\n" + qualification_guide()
     common = section(source, "Planning on a regular visit")
     checks = project_checks(source)
     organizer = section(source, "Regular organizer")

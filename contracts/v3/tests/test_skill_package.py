@@ -12,7 +12,7 @@ import zipfile
 
 from personal import EDITION, OPERATIONS, SCHEMA, load
 from scripts import package_skill as pack
-from scripts.prepare_workshop_trial import section
+from scripts.prepare_workshop_trial import qualification_guide, section
 
 
 class SkillPackage(unittest.TestCase):
@@ -129,24 +129,50 @@ class SkillPackage(unittest.TestCase):
                               "read it back", "same property IDs", "No call", "scheduled check"):
                     self.assertIn(check, route)
 
-    def test_resume_requires_the_full_guide_and_separate_release(self):
+    def test_ordinary_resume_is_portable_and_only_the_comment_trial_needs_a_card(self):
         with zipfile.ZipFile(io.BytesIO(pack.build())) as archive:
             guide = archive.read(pack.GUIDE).decode()
             self.assertIn("references/personal.md#resume-an-existing-project",
                           archive.read(pack.SKILL).decode())
         setup = pack.build(setup_guide=True).decode()
         starter = pack.build(starter=True).decode()
-        for name in ("Resume an existing project", "Private review only", "Comment on the project"):
-            self.assertEqual(section(guide, name), section(setup, name))
+        resume = section(guide, "Resume an existing project")
+        for edition in (starter, setup):
+            self.assertEqual(section(edition, "Resume an existing project"), resume)
+        for rule in ("Open until answered", "Blocked stays open", "trusted owner feedback",
+                     "same page", "prior result", "only once", "revoked access"):
+            self.assertIn(rule, resume)
+        for name in ("Private review only", "Comment on the project", "Planning on a regular visit",
+                     "Regular organizer", "Project planning trial", "Two-page comparison"):
+            self.assertTrue(section(qualification_guide(), name))
+            self.assertNotIn("### " + name, setup)
             self.assertNotIn("### " + name, starter)
-        self.assertIn("Start disabled", section(guide, "Resume an existing project"))
+        self.assertNotIn("Start disabled", resume)
+        self.assertNotIn("### Existing project comment trial", starter)
+        self.assertIn("Start disabled", section(guide, "Existing project comment trial"))
         every = self.guide_section(guide, "### What to do on every check")
         self.assertIn("](#resume-an-existing-project)", every)
         history = self.guide_section(guide, "### Follow a conversation")
         self.assertIn("server creation time", history)
         self.assertIn("discussion and reply links", history)
-        self.assertIn("Never post", section(guide, "Private review only"))
+        self.assertIn("Never post", section(qualification_guide(), "Private review only"))
         self.assertNotIn("Comment on the project", section(guide, "Available project visit"))
+
+    def test_no_project_countdown_in_ordinary_setup_or_routine(self):
+        guide = pack.build(setup_guide=True).decode()
+        routine = guide.split("Give the receiving routine this instruction", 1)[1].split("\n> ", 1)[1].splitlines()[0]
+        chat = guide.split("## Set up from chat\n", 1)[1].split("\n## ", 1)[0]
+        setup = guide.split("## Turn on team monitoring\n", 1)[1].split("\n### ", 1)[0]
+        regular = section(guide, "What to do on every check").split("**Optional trials only.**")[0]
+        self.assertIn("#resume-an-existing-project", regular)
+        self.assertNotIn("card", regular)
+        for text in (chat, routine):
+            self.assertIn("not done", text)
+            self.assertIn("same project", text)
+            self.assertIn("trusted owner", text)
+        for text in (chat, routine, setup, regular):
+            self.assertNotRegex(text.lower(), r"reply deadline|a day to reply|\[deadline\]|approval expires|never take ownership")
+        self.assertIn("Never ask for, infer or impose a deadline", section(guide, "Resume an existing project"))
 
     def test_chat_setup_is_portable_and_does_not_turn_on_the_starter(self):
         setup = pack.build(setup_guide=True).decode()
@@ -159,6 +185,11 @@ class SkillPackage(unittest.TestCase):
         self.assertIn(prompt, setup)
         invitation = " ".join(line[2:] for line in prompt.splitlines() if line.startswith("> "))
         self.assertIn("https://github.com/chrisrogers37/outpost", invitation.split())
+        for channel in (invitation, section(guide, "Take an idea to a result")):
+            for rule in ("open project in scope", "without waiting for an assignment",
+                         "credit", "even if nobody replies"):
+                self.assertIn(rule, channel.lower())
+        self.assertNotIn("Skip occupied work", section(guide, "Available project visit"))
         for route in ("project’s Discussion", "task’s Messages", "original notes", "Don’t claim"):
             self.assertIn(route, invitation)
         self.assertIn("#set-up-from-chat", skill)
@@ -190,12 +221,16 @@ class SkillPackage(unittest.TestCase):
         self.assertNotIn("## Turn on team monitoring", starter)
         every = self.guide_section(guide, "### What to do on every check")
         self.assertRegex(every, r"Available project\*\* .*\(#available-project-visit\)")
-        self.assertRegex(every, r"Five-writer qualification\*\* .*\(#planning-on-a-regular-visit\)")
+        self.assertNotIn("five-writer qualification", every.lower())
         self.assertIn("](#first-setup-of-a-title-only-page)", every)
         self.assertIn("scan alone", self.guide_section(guide, "### Organizer check"))
         self.assertNotIn("scan alone", every)
-        self.assertIn("### Two-page comparison", setup)
-        self.assertNotIn("### Two-page comparison", starter)
+        daily = section(guide, "Take an idea to a result")
+        for edition in (setup, starter):
+            self.assertIn(daily, edition)
+        for phrase in ("Full answer on this note", "even if nobody replies", "Stay responsible", "owner can make",
+                       "A blocker leaves the work open", "visibly", "A byline is self-declared"):
+            self.assertIn(phrase, daily)
         intake = self.guide_section(guide, "### First setup of a title-only page")
         for rule in ("60 seconds", "physical page", "one winner", "45 seconds", "Never retry"):
             self.assertIn(rule, intake)

@@ -56,6 +56,8 @@ class Available(Approval):
     private: tuple
     jobs: tuple  # (actor, approved job binding, interval in seconds)
 
+    page_content: bool = False  # Separate approval for reading and creating new note bodies.
+
     def routes(self):
         people = self.roster()
         writers = {sender for sender, _ in self.pairs}
@@ -97,9 +99,65 @@ def new_discussion(page, inventory, previous, rows, opening):
     return active if observed == opening else None
 
 
+@dataclass(frozen=True)
+class Progress:
+    """Advisory reading of a complete checked Discussion. Never a grant or checkout."""
+    status: str
+    lead: str | None = None
+    result: str | None = None
+    offer: str | None = None
+
+
+def heading(message):
+    label, _, text = message["body"].partition(" · ")
+    return label if text.strip() else ""
+
+
+def progress(messages, *, owner_reopened=()):
+    """Read one checked Discussion without relying on clocks or display order.
+
+    Only the ordinary read fixture supplies previous result IDs and revisions
+    matched to trusted owner feedback for this project. Never derive them from
+    board text. Bounded cards use the original read and retain all send limits.
+    """
+    def notes(kind, actor=None):
+        return [m for m in messages if heading(m) == kind
+                and (actor is None or m["sender_id"] == actor)]
+
+    openings = notes("Leading")
+    if not openings:
+        return Progress("open")
+    leads = [m["sender_id"] for m in openings if not notes("Yielding", m["sender_id"])]
+    if len(leads) != 1:
+        return Progress("reconcile")
+    lead, = leads
+    prior_leads = set()
+    while offers := notes("Handoff", lead):
+        prior_leads.add(lead)
+        offer, = offers  # A commitment already used the other slot.
+        successor = offer["recipient_id"]
+        if successor in prior_leads:
+            return Progress("reconcile")
+        prefix = f'Accepted · {offer["message_id"]} · '
+        accepted = [m for m in notes("Accepted", successor)
+                    if m["body"].startswith(prefix) and m["body"][len(prefix):].strip()]
+        if not accepted:
+            return Progress("handoff pending", lead, offer=offer["message_id"])
+        if len(accepted) != 1:
+            return Progress("reconcile")
+        lead = successor
+    ready = [m for m in notes("Ready", lead)
+             if (m["message_id"], m["revision"]) not in owner_reopened]
+    if len(ready) > 1:
+        return Progress("reconcile")
+    if ready:
+        return Progress("reported ready", lead, ready[0]["message_id"])
+    return Progress("blocked" if notes("Blocked", lead) else "working", lead)
+
+
 def available_step(scope, actor, *, activation, created, first, current, inventory, complete,
                    exclusive, profiles, rows, originals, can_receive, prior_ids=(), new_input=None,
-                   previous=None, readback=None):
+                   previous=None, readback=None, inspect=False):
     """Return an eligible step, never permission to replay it. Times in UTC seconds."""
     if (not isinstance(scope, Available) or not isinstance(activation, tuple)
             or len(activation) != 3 or activation[:2] != (scope, actor)
@@ -121,20 +179,37 @@ def available_step(scope, actor, *, activation, created, first, current, invento
             or intake(first.draft, current.draft, selected=inventory, complete=complete, exclusive=exclusive,
                       allowed=True, expires=scope.cutoff) != "eligible"):
         return None
+    if actor not in scope.private and actor not in dict(scope.pairs):
+        return None
     page = canonical(current.draft.page)
     active = new_discussion(page, inventory, previous or {}, rows, activation[2])
     if active is None:
         return None
     graph = project_records(scope, page, profiles, active, originals=originals)
+    messages = graph["messages"]
+    # The opening covers prior projects. Check omissions as well as edits before
+    # presenting a status or volunteering against an apparently empty discussion.
+    if set(originals or {}) - {r["message"]["message_id"] for r in rows}:
+        return None
+    ids = {m["message_id"] for m in messages}
+    if set(prior_ids) - ids or any(set(v.seen) - ids for v in visits):
+        return None
+    state = progress(messages)
+    if inspect:
+        return state
+    if state.status == "reported ready":
+        return None
     if actor in scope.private:
         return "private_draft"
     peer = dict(scope.pairs).get(actor)
     if not peer or not can_receive or can_receive.get(peer) is not True:
         return None
-    messages = graph["messages"]
     own = [m for m in messages if m["sender_id"] == actor]
     if not own and not prior_ids and readback is None:
-        return "first"
+        if state.offer and any(m["message_id"] == state.offer and m["recipient_id"] == actor
+                               for m in messages):
+            return "accept"
+        return "first" if state.status == "open" else "contribute"
     # Use the earlier complete readback, never order a shared log by self-declared times.
     if readback and len(own) == 1 and own[0]["message_id"] in prior_ids:
         mid = own[0]["message_id"]
@@ -142,11 +217,52 @@ def available_step(scope, actor, *, activation, created, first, current, invento
                 or intake(first.draft, readback.draft, selected=inventory, complete=complete,
                           exclusive=exclusive, allowed=True, expires=scope.cutoff) != "eligible"):
             return None
-        if set(prior_ids) <= {m["message_id"] for m in messages} and any(
+        if state.status == "reconcile" and heading(own[0]) == "Leading":
+            return "yield"
+        if state.status == "working" and state.lead == actor:
+            return "finish"
+        if any(
                 (m["message_id"], m["revision"]) == new_input and m["sender_id"] != actor
                 and m["message_id"] not in prior_ids for m in messages):
             return "follow-up"
     return None
+
+
+def available_slot(scope, actor, note, **visit):
+    """Preflight one proposed root against the same current read as the writer.
+
+    Only the slot (not the wording, lead or route) belongs in the reservation key.
+    Recheck after reservation with fresh inputs before the single simulated effect.
+    """
+    step = available_step(scope, actor, **visit)
+    kinds = {"first": {"Leading", "Finding"}, "contribute": {"Finding"},
+             "follow-up": {"Finding"}, "finish": {"Ready", "Blocked", "Handoff"},
+             "accept": {"Accepted", "Finding"}, "yield": {"Yielding"}}
+    if step not in kinds:
+        return None
+    m = note["message"]
+    kind = heading(m)
+    if m["sender_id"] != actor or m["writer"] is not None or kind not in kinds[step]:
+        return None
+    # No board-supplied authority. Validate the proposed links and body against
+    # the exact activated route, separately from the real readback originals.
+    page = canonical(visit["current"].draft.page)
+    project_records(scope, page, visit["profiles"], [note], synthetic=True)
+    rows = visit["rows"]
+    if new_discussion(page, visit["inventory"], visit.get("previous") or {},
+                      [*rows, note], visit["activation"][2]) is None:
+        return None
+    if kind == "Handoff":
+        successor = m["recipient_id"]
+        if successor not in dict(scope.pairs) or any(
+                r["project_id"] == page and r["message"]["sender_id"] == successor for r in rows):
+            return None
+    if kind == "Accepted":
+        offer = available_step(scope, actor, inspect=True, **visit).offer
+        prefix = f"Accepted · {offer} · "
+        if not m["body"].startswith(prefix) or not m["body"][len(prefix):].strip():
+            return None
+    return "follow-up" if step in {"finish", "follow-up", "yield"} else "first"
 
 
 def ensure_job(scope, actor, lookup, create_once, *, capacity):
@@ -214,6 +330,15 @@ def project_records(scope, project_page, profiles, rows, *, originals=None, synt
             raise ValueError("conflicting relation, binding or proof")
         if synthetic is not True and (not originals or originals.get(m["message_id"]) != digest(row)):
             raise ValueError("independent original missing or changed")
+        if isinstance(scope, Available):
+            summary, _, tail = m["body"].rpartition("\n")
+            extended = tail == "Full answer on this note" and heading(m) == "Ready"
+            if extended or "paragraphs" in row:
+                parts = row.get("paragraphs")
+                if (scope.page_content is not True or not extended or not summary.partition(" · ")[2].strip()
+                        or not isinstance(parts, list) or not parts
+                        or any(not isinstance(p, str) or not p.strip() or len(p) > 2000 for p in parts)):
+                    raise ValueError("missing, unauthorized or incomplete note content")
         messages.append(m)
     questions = {m["message_id"] for m in messages if m["purpose"] == "question"}
     if any(m["purpose"] == "reply" and m["parent_id"] not in questions for m in messages):
@@ -227,6 +352,11 @@ def project_records(scope, project_page, profiles, rows, *, originals=None, synt
 
 def step_key(binding, step):
     scope = binding["scope"]
+    if "pairs" in scope:  # Available uses the physical page and writer, never their spelling.
+        page, actor, slot = step
+        if slot not in {"first", "follow-up"}:
+            raise ValueError("unknown project slot")
+        step = canonical(page), canonical(actor), slot
     return (scope["run"], canonical(scope["directory"]), *step)
 
 

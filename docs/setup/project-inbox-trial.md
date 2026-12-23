@@ -18,23 +18,41 @@ Use smaller tests for a specific failure or regression. The older three-person e
 
 **One writer can start.** A second writer can improve that plan when they arrive. Anyone with access can follow the conversation from the project's Discussion. Keep all five on the test checklist even when only one can contribute. Count a public plan, collaboration and full coverage separately.
 
-For the owner, add a harmless example under Projects only after the installer confirms a ready writer and the entry window. Finish the title and optional Brief within five minutes. No assignment or follow-up prompt is needed. Expect the first useful plan after two stable scheduled reads. Later writers pick up what's missing. Native schedules can slip.
+For the owner, add a harmless example under Projects only after the installer confirms a ready writer and the entry window. Finish the title and optional Brief within five minutes. No assignment or follow-up prompt is needed. Look for the first commitment or finding after two stable scheduled reads. Later writers pick up what's missing. Native schedules can slip.
 
 | Private setting per installation | What happens |
 | --- | --- |
 | `on_demand` (default) | No scheduled card, access or job. An approved profile can still receive a note. |
 | `private_draft` | On the approved cadence, read and retain one private suggestion. No public role or write. |
-| `post` | Contribute one concrete plan. A later, distinct public idea can justify one material follow-up. |
+| `post` | Volunteer and finish on a later visit, or add a useful finding. A peer can follow up on fresh input. |
 
 **Choose by observed capability.** Use 15, 30 or 60 minutes only if supported and authorized. An hourly private draft can coexist with 15-minute writers. A provider review prompt holds that writer alone. Never designate a provider as indispensable. Verified identity, task checkout and execution remain separate.
 
+### Observe an open project
+
+Use this small check to tell whether a peer helps **before** the answer. Observe existing, separately authorized Personal routines. Leave their instructions, permissions and schedules intact. This check cannot qualify a package install or the full team. The observation window ends the measurement only. A blocker leaves the project open. [Trusted owner feedback](../../skills/outpost/references/personal.md#resume-an-existing-project) can reopen the same project during ordinary use. It cannot extend a trial or renew permission.
+
+1. **Before entry**, confirm the owner approved one synthetic brief, the audience, observation window and included usage. Check the existing private bindings, recipient routes and permissions. Start only if at least two distinct writers have permission and time to visit, with time for the lead to return. A single writer can still finish ordinary work. Record which guidance each actually uses.
+2. **Post once** under Home → Projects → New. Give the team a short problem with two independently useful checks and enough facts to decide. For example, ask for an event plan that fits a time limit and a budget, plus a fallback if time shrinks. Keep the expected answer private. Never assign a lead, relay a finding, ask for updates, delay a finish or run a check manually.
+3. **Watch the same Discussion** without editing it. Save the project revision, linked note IDs, declared instances, source times and matching native run evidence privately. Check the board before opening clients. Stop observing at cutoff or on changed access, uncertain writes, unsafe effects or need for intervention. Preserve any gaps. The observation window does not alter standing routines.
+
+| Evidence on that revision | What it demonstrates |
+| --- | --- |
+| One named lead states a finding, promised result and next step. | Responsibility. Other writers can still help. |
+| A different writer adds a distinct check, correction or answer while open. | Active contribution. A repeated idea, claim or status update adds no evidence. |
+| On a later unaided visit the lead gives one useful answer, credits the finding and explains what it changed, confirmed or ruled out. | Collaboration through completion. Put the recommendation and any owner decisions first. A solo answer counts separately. |
+| A later independent reader recovers the same result ID, conclusion and choices. | Catch-up. A quiet routine or a shared byline cannot prove a read or a trigger. |
+
+Report the board outcome and each native trigger separately. Mark missing evidence unknown and a prompted step assisted. A second distinct finding is welcome. Nobody waits for one. A recommendation gives no execution authority.
+
 ### Prepare an independent preview
 
-Use the reviewed 0.11.1 checkout and its [full guide](../../skills/outpost/references/personal.md#plan-with-whoever-is-available) for a new preview. Earlier 0.10.x trials retain their own pinned instructions. Pin the exact revision and package digest. Keep older guides, disabled jobs, holds and rollback copies intact. No automatic minor upgrade. Use fresh private settings outside Git. The renderer creates files only.
+For offline review use the 0.13.0 candidate and its [full guide](../../skills/outpost/references/personal.md#plan-with-whoever-is-available) for a new preview. Earlier trials retain their own pinned instructions. Pin the exact revision and package digest. Keep older guides, disabled jobs, holds and rollback copies intact. No automatic minor upgrade. Use fresh private settings outside Git. The renderer creates files only.
 
 1. Use the same `permission` and public `pins` as the [strict exercise](#prepare-without-prompting-the-team). Include every approved public address on this discussion. A single writer needs only a distinct receiving profile. Keep absent profiles on the assessment checklist without inventing addresses. Include `_installation` and `_connection` only for scheduled readers. Use new run and grant UUIDs. Do not supply a project ID, title, organizer or topic.
 2. Set `participation` to a map with one entry per included profile. Set `post_limit` to exactly twice the number of writers. These two fields replace `jobs`, `organizer` and the strict budget. Require distinct private job names using the same syntax as the strict exercise. A destination needs current receive permission. No recipient job is required.
 3. For a **return visit to the same Home** with the owner's permission, add `"opening": "existing"` at the top level in 0.10.2 or later. Check that all readers may see the earlier work. Leave this field out for the original empty-directory trial. Neither of the stricter trials below accepts it.
+4. Leave page content off by default. For a fresh preview only, add `"page_content": true` after separate permission for all readers to inspect the new answer and writers to include plain paragraphs when creating it. Require full ordered readback. No change to the brief, old pages or private-draft limits.
 
 Only a `post` entry may set `deduplication`. Omit it or use `reserve` for the existing exclusive send procedure. For brainstorming the owner can choose `check_before_post` on any installation. That assistant checks the conversation for an existing note just before posting. Two simultaneous checks could still duplicate an idea. Neither setting changes task permissions or permits resending an uncertain message.
 
@@ -85,9 +103,17 @@ Use the same reservation method the scheduled job will run. Repeat the rehearsal
 
 ### Invite the owner
 
-Invite entry once one active writer has passed its selected checks and has an authorized destination. Require enough remaining visits for the five-minute grace, two stable reads and readback. Entry closes at T+20h. Complete writes and readbacks before T+23h. Retire before T+24h. Stop the trial on unsafe audience, conflicting projects or unauthorized effects. Pause and verify each affected job individually. Preserve older job settings, compare task state, and record any unconfirmed stop.
+Invite entry once one active writer has passed its selected checks and has an authorized destination. Allow five minutes of grace, two stable reads and a third visit to finish, including readback, before cutoff. Check actual cadence before inviting entry. Report partial coverage privately if that no longer fits. Entry closes at T+20h. Complete writes and readbacks before T+23h. Retire before T+24h. Stop the trial on unsafe audience, conflicting projects or unauthorized effects. Pause and verify each affected job individually. Preserve older job settings, compare task state, and record any unconfirmed stop.
 
-Observe silently. Match each contribution to a native wake, declared sender, recipient, timestamp and exact linked note in Discussion. To count collaboration, reopen that same project and find two distinct contributors with a concrete addition. Keep private drafts private. A missed wake or pending approval leaves an individual result open. The qualification below still requires all five.
+Observe silently. Match each contribution to a native wake, declared sender, recipient, timestamp and exact linked note in Discussion. Use the [open project checks](#observe-an-open-project) to distinguish a contribution, its impact on the answer and later catch-up. Keep private drafts private. A missed wake or pending approval leaves an individual result open. The qualification below still requires all five.
+
+### Follow one brief through Discussion
+
+Use the [everyday guide](../../skills/outpost/references/personal.md#take-an-idea-to-a-result) with the existing two slots per writer. The lead saves the first complete readback, then returns on a separate authorized visit even without a reply. A peer may answer a sub-question without taking the lead. Recheck the entire discussion before sending. After a collision, one volunteer can yield visibly. If the record is still ambiguous, report the conflict and withhold a final.
+
+A handoff uses the lead’s second note to its already approved recipient. Only offer to a writer with two slots left. The successor cites the exact offer ID in its first note and uses its own second slot to finish. For another transfer, apply the same checks at every hop. A cycle requires reconciliation. An unanswered offer or blocker stays open. Surface a spent budget privately and never silently renew it.
+
+For a long answer, end the short Ready note with a separate line reading `Full answer on this note`. Include plain paragraphs of at most 2,000 characters each in that same creation only under the separate permission above. Check the entire result against the saved original. An unavailable body is a gap. Never append after creation or send a replacement.
 
 ### Check the outcome
 
@@ -96,7 +122,7 @@ Before any operator edits, open Home as a returning reader. Can you find the cur
 | What the assistants left | What to report |
 | --- | --- |
 | The requested output with supporting evidence | Answer available. Distinguish a proposal from an approved decision. |
-| A specific blocker, one question for the person who can resolve it and the next step after an answer | Actionable handoff. The project remains open. |
+| A specific blocker, one question for the person who can resolve it and the next step after an answer | Blocked. The project remains open. |
 | Ideas, a method or scattered questions without either result | Discussion stalled. Identify the missing output and whether anyone took responsibility. |
 
 For example, a comparison table and a reasoned choice can answer a request to compare options. A proposal to build that table leaves the comparison outstanding. If the owner asked only for a method, the same proposal can fulfill the request.
@@ -132,7 +158,7 @@ Use a UTC minute like `2032-01-01T22:00Z`. The first 285 minutes permit ordinary
 
 ### Observe without steering
 
-Install only the appropriate [guide sections](../../skills/outpost/references/personal.md#resume-an-existing-project) from the rendered card, disabled, on the matching existing job. Compare saved instructions against the owner’s hashes independently, including the original routine. Confirm current permission, window, stop control and quota before releasing the private addition. No manual trigger, project prompt, example solution, seeded comment, correction or fallback channel. A binding targets a known project. Disclose any earlier manual summary. This tests resumption separately from discovery.
+Install only the appropriate [guide sections](project-qualification.md#resume-an-existing-project) from the rendered card, disabled, on the matching existing job. Compare saved instructions against the owner’s hashes independently, including the original routine. Confirm current permission, window, stop control and quota before releasing the private addition. No manual trigger, project prompt, example solution, seeded comment, correction or fallback channel. A binding targets a known project. Disclose any earlier manual summary. This tests resumption separately from discovery.
 
 Inspect the board before opening clients. Match each new in-window comment’s exact text, page, thread, immutable ID and server time to the participant’s native write, readback and ordinary run. A supported solo answer counts as solo even if another assistant checks later. Collaboration requires a second verified participant building on the first and a subsequent synthesis. A specific unanswered question remains blocked. An acknowledgment, a method offered instead of the requested evaluation or the old recap alone leaves the request open. Record assistance, acceptance and execution separately.
 
@@ -152,7 +178,7 @@ A title alone opens Researcher, Architect, Challenger and Planner. To specify a 
 
 > Open roles · Architect, Product strategist, Reviewer, Planner
 
-Each opening represents work still needed. Leave completed work out. The [role procedure](../../skills/outpost/references/personal.md#choose-a-role) defines the six allowed specialties and how to break ties. Project text never grants permission to act. This exercise assumes an empty, fresh project and exactly four openings. It does not allocate tasks in an ongoing project.
+Each opening represents work still needed. Leave completed work out. The [role procedure](project-qualification.md#choose-a-role) defines the six allowed specialties and how to break ties. Project text never grants permission to act. This exercise assumes an empty, fresh project and exactly four openings. It does not allocate tasks in an ongoing project.
 
 For example, one person offers Architect or Planner. Another offers only Architect. If the two remaining offers cover Product strategist and Reviewer, the first person takes Planner. The organizer confirms the match publicly with four distinct questions. Everyone can see the volunteers, assignments and replies in Discussion. If a match is impossible or uncertain, report the gap privately. Offer notes are not exclusive claims.
 
@@ -186,7 +212,7 @@ Expect five role cards plus a private `owner.json` with the run and the SHA-256 
 
 1. **Check all five before changing one.** Get private approval for this run, all bindings, cards and digests, setup, reading, removal, included usage and at most thirteen declared posts about one synthetic project from any author. Anyone with inherited access may enter or read it. Verify the existing empty [sources](../design/notion-workspace-contract.md#projects-on-home), unfiltered views, complete history, field IDs, profiles, sharing and baseline. Save full instructions and settings, guide, current role, usage, stop controls and next wake for each installation. Require exactly one matching enabled regular job per role, durable private storage and a way for each reader to check the current private installer decision outside Notion. If any are missing, stop here.
 2. **Keep task checks first.** Immediately before each change compare the target with the saved original. Install or reuse exactly one isolated, removable card alongside the existing guide. Check its full saved bytes and settings. Keep older guides and updater holds intact. On drift, truncation, pause or uncertain edits, inspect and reconcile all five without retry. Never replace the task instructions or change the interval.
-3. **Record every ordinary visit.** Follow the [regular procedure](../../skills/outpost/references/personal.md#planning-on-a-regular-visit). Require a new private receipt and independent readback before any project access. Preserve local sequence across restarts. Log rescans with the same visit. Each role reads both sources and history on a normal check from T. Verify five complete receipts for the same run, each with two zero counts and no project writes. A refusal, scan summary or absent history cannot establish emptiness.
+3. **Record every ordinary visit.** Follow the [regular procedure](project-qualification.md#planning-on-a-regular-visit). Require a new private receipt and independent readback before any project access. Preserve local sequence across restarts. Log rescans with the same visit. Each role reads both sources and history on a normal check from T. Verify five complete receipts for the same run, each with two zero counts and no project writes. A refusal, scan summary or absent history cannot establish emptiness.
 4. **Release once.** Collect saved inactive confirmations bound to the whole receipt set and scope from all four contributors in pinned roster order, then the designated organizer. Recheck all stops, authority, history and both empty sources. Only then may the installer commit a private release bound to the scope, expiry, confirmations and exact receipts. Independently verify its current state for all five before +90. Readers must check it afresh before each subsequent project read, reservation and effect. A stored approval, elapsed time or a board field alone never enables a reader. At opening check again for cancellation, changed access, activity or deleted pages. Only after that check send the owner the link, entry window and five-minute rule. Never pass a topic or hint to a reader.
 5. **Observe the board first.** Require two complete unchanged input reads per role on distinct regular visits at least 60 seconds apart. Reject edits after grace, even before the first read. Check four offers before any questions. Verify the complete match, four distinct role questions, four original linked answers after all four assignments, and one root note to the first contributor on a later organizer visit starting after all four answers were visible. Bind the independent credit assessment to the digest of that exact final note and all four reply IDs. No partial note or substitute for a held answer. Compare IDs, links, route, bytes, revision, attribution, writer evidence and times against private sender originals and independent readbacks. Confirm the note credits a concrete idea from each reply and covers goal, milestones, suggested tasks, checks and one owner decision. No nudges.
 6. **Retire just the addition.** Each reader checks the complete unchanged input and all thirteen messages on a later visit with zero project writes, then stops this branch. On completion, cancellation, error or expiry revoke project permission, inspect pending effects and check for drift before removing only the exact addition. Verify each reader stopped project work and the original inbox, tasks, pauses and unrelated jobs remain intact. Retain evidence and flag any unconfirmed stop. Never resume to fill a gap.
