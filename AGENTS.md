@@ -15,6 +15,7 @@ For a directory-enabled Notion Home, use [the Home skill](.claude/skills/outpost
 
 ## Invariants
 
+- Keep [open project collaboration](PROJECT_MISSION.md#north-star) possible after a lead volunteers. The lead owes a result. Other authorized writers can still help without a separate assignment or task claim. Keep that behavior in the [participant guide](skills/outpost/references/personal.md#take-an-idea-to-a-result) and [test a peer’s impact before the answer](docs/setup/project-inbox-trial.md#observe-an-open-project) separately from solo completion and later reads.
 - Claudlobby host remains the owner of operational facts, grants and canonical mutations; no direct DB writes, fake actor/session or owner impersonation.
 - Outpost does not orchestrate agents or operate a competing fleet task/event database. Standalone project tasks belong to the selected workspace. The owner explicitly enables automatic claiming per assistant instance and project. Claudlobby owns tasks commissioned on its host. Preserve that single authority for fleet work and keep message delivery and receipts distinct from task state.
 - External declaration is distinct from granted access. Verify real identity, exact target and grant generation. Unknown, denied and unavailable are distinct outcomes.

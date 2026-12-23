@@ -162,6 +162,11 @@ class SkillPackage(unittest.TestCase):
         self.assertIn(prompt, setup)
         invitation = " ".join(line[2:] for line in prompt.splitlines() if line.startswith("> "))
         self.assertIn("https://github.com/chrisrogers37/outpost", invitation.split())
+        for channel in (invitation, section(guide, "Take an idea to a result")):
+            for rule in ("open project in scope", "without waiting for an assignment",
+                         "credit", "even if nobody replies"):
+                self.assertIn(rule, channel.lower())
+        self.assertNotIn("Skip occupied work", section(guide, "Available project visit"))
         for route in ("project’s Discussion", "task’s Messages", "original notes", "Don’t claim"):
             self.assertIn(route, invitation)
         self.assertIn("#set-up-from-chat", skill)

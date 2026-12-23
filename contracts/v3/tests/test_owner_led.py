@@ -95,6 +95,28 @@ class OwnerLed(AvailableFixture):
         self.assertEqual(len(self.rows), 2)
         self.assert_roundtrip(self.project(self.rows, originals=self.originals))
 
+    def test_unaddressed_peer_can_improve_open_work_without_taking_it_over(self):
+        self.brief("Which ferry for the event?", "Arrive by 10. Red arrives 09:45, $9. "
+                   "Blue arrives 09:20, $14. The walk from the dock takes 25 minutes.")
+        opening = self.note(self.c, "Leading · Red costs less. I’ll check timing and recommend a ferry.")
+        self.assertNotEqual(opening["message"]["recipient_id"], self.third)
+        self.assertTrue(self.submit(self.c, opening))
+        working = Progress("working", self.c)
+        self.assertEqual(self.read(self.third), working)
+        for rival in ("Leading · I’ll decide.", "Ready · Choose Red."):
+            self.assertIsNone(self.slot(self.third, self.note(self.third, rival)))
+        finding = self.note(self.third, "Finding · Red plus the walk arrives at 10:10, too late.")
+        self.assertTrue(self.submit(self.third, finding))
+        self.assertEqual(self.read(self.c), working)
+        final = self.note(self.c, "Ready · Choose Blue for $14. Dot caught the walk from Red "
+                         "would make us late. Blue gets us there at 09:45. Owner decides on the extra $5.")
+        self.assertTrue(self.submit(self.c, final))
+        for actor in (self.third, self.reader):
+            self.assertEqual(self.read(actor), Progress("reported ready", self.c, final["message"]["message_id"]))
+            self.assertIsNone(self.step(actor, **self.visit(actor)))
+        self.assertEqual(self.rows, [opening, finding, final])
+        self.assert_roundtrip(self.project(self.rows, originals=self.originals))
+
     def test_technical_spec_on_the_same_note_and_credit(self):
         self.brief("Read my list on a train?",
                    "Synthetic design notes v2. API returns the entire list with a generation. "
