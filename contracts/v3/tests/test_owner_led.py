@@ -3,7 +3,7 @@ from copy import deepcopy
 from dataclasses import asdict, replace
 
 from installed import digest, initialize
-from project_start import Progress, available_slot, save_once
+from project_start import Progress, available_slot, progress, save_once
 from test_available_project import AvailableFixture, READER, WRITER, preview
 from test_project_start import fresh
 
@@ -72,6 +72,41 @@ class OwnerLed(AvailableFixture):
                     posts=((note["message"]["message_id"], digest(note)),),
                     seen=tuple(self.originals))
         return True
+
+    def test_ordinary_progress_outlives_a_trial_but_its_permissions_do_not(self):
+        opening = self.note(self.c, "Leading · I’ll check capacity.")
+        blocked = self.note(self.c, "Blocked · How many seats do we need?")
+        self.assertTrue(self.submit(self.c, opening))
+        self.assertTrue(self.submit(self.c, blocked))
+        self.assertIsNone(self.read(self.reader, activation=None))
+        # Reconstruct from history already held, without a fresh provider read.
+        self.assertEqual(progress([]), Progress("open"))
+        self.assertEqual(progress([opening["message"]]), Progress("working", self.c))
+        history = [row["message"] for row in self.rows]
+        self.assertEqual(progress(deepcopy(history[::-1])), Progress("blocked", self.c))
+
+    def test_owner_reopens_same_project_once_without_rearming_the_preview(self):
+        self.brief("Pick a room", "A seats 12 for $60. B seats 15 for $75. We need 10.")
+        self.assertTrue(self.submit(self.c, self.note(self.c, "Leading · I’ll compare capacity.")))
+        first = self.note(self.c, "Ready · A fits ten and saves $15.")
+        self.assertTrue(self.submit(self.c, first))
+        mid = first["message"]["message_id"]
+        history = [row["message"] for row in self.rows]
+        history.append(self.note(self.muse, "Finding · Owner says not done.")["message"])
+        self.assertEqual(progress(history).result, mid)
+        self.assertEqual(progress(history, owner_reopened={(mid, 2)}).result, mid)
+        # Independent owner channel, matched to this project and answer.
+        # “Not done. We now need 14 seats.” No new task, grant or card.
+        feedback = {(mid, 1)}
+        self.assertEqual(progress(history, owner_reopened=feedback), Progress("working", self.c))
+        peer = self.note(self.third, "Finding · A is now two seats short.")
+        revised = self.note(self.c, "Ready · As Dot noted, A is short. B seats 14 for $75.")
+        self.assertIsNone(self.slot(self.c, revised))
+        self.assertEqual(first["project_id"], revised["project_id"])
+        history.extend([peer["message"], revised["message"]])
+        for records in (history, history[::-1]):
+            self.assertEqual(progress(records, owner_reopened=feedback).result, revised["message"]["message_id"])
+            self.assertEqual(progress(records), Progress("reconcile"))
 
     def test_solo_itinerary_and_late_reader(self):
         self.brief("A weekend away by train?",

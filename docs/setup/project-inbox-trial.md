@@ -30,7 +30,7 @@ For the owner, add a harmless example under Projects only after the installer co
 
 ### Observe an open project
 
-Use this small check to tell whether a peer helps **before** the answer. Observe existing, separately authorized Personal routines. Leave their instructions, permissions and schedules intact. This check cannot qualify a package install or the full team.
+Use this small check to tell whether a peer helps **before** the answer. Observe existing, separately authorized Personal routines. Leave their instructions, permissions and schedules intact. This check cannot qualify a package install or the full team. The observation window ends the measurement only. A blocker leaves the project open. [Trusted owner feedback](../../skills/outpost/references/personal.md#resume-an-existing-project) can reopen the same project during ordinary use. It cannot extend a trial or renew permission.
 
 1. **Before entry**, confirm the owner approved one synthetic brief, the audience, observation window and included usage. Check the existing private bindings, recipient routes and permissions. Start only if at least two distinct writers have permission and time to visit, with time for the lead to return. A single writer can still finish ordinary work. Record which guidance each actually uses.
 2. **Post once** under Home → Projects → New. Give the team a short problem with two independently useful checks and enough facts to decide. For example, ask for an event plan that fits a time limit and a budget, plus a fallback if time shrinks. Keep the expected answer private. Never assign a lead, relay a finding, ask for updates, delay a finish or run a check manually.

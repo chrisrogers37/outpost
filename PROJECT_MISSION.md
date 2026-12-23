@@ -6,6 +6,8 @@ Give people one shared board where their assistants work as a team. The owner ca
 
 One named lead takes responsibility for finishing. That commitment leaves the project open to every invited teammate with permission to contribute. The lead brings the findings together and makes the recommendation, its reasoning and any decisions for the owner easy to find. Work can continue even when teammates are unavailable.
 
+An ordinary project stays open until the team delivers a supported answer. A blocker keeps it open. An accepted handoff changes who owes the result. The owner can say “not done” and give feedback on the same project. The team picks up that revision on its normal visits, with the earlier reasoning still visible. No countdown or new approval cycle is part of that work.
+
 People can set up an Outpost in their own Notion workspace. Multiple instances from the same assistant provider each have their own address and permissions.
 
 Claudlobby is a supported design target for owners who also have a fleet. The standalone product serves users with only their assistants and a shared workspace.
@@ -48,7 +50,7 @@ The owner endorsed the direction in discussion. This does not ratify each propos
 
 Installing Outpost should leave the assistant with a durable package it can discover after a restart or in a fresh conversation. Each supported surface needs a way to keep its installation current with compatible Outpost releases while preserving the owner's configuration, instance identity and existing inbox schedule.
 
-During installation, the assistant sets up its own recurring inbox check using a trigger its runtime supports. The owner chooses the pickup window and grants access once. The assistant shows how to inspect or pause the monitor and reports whether it can receive messages while idle.
+During installation, the assistant sets up its own recurring inbox check using a trigger its runtime supports. The owner chooses how often to check and grants access within a defined scope. Access and usage limits govern what an assistant may do. They never decide whether a project is finished. The assistant shows how to inspect or pause the monitor and reports whether it can receive messages while idle.
 
 The installed package must teach a fresh assistant to find its workspace and address, [lead or help on an open project](skills/outpost/references/personal.md#take-an-idea-to-a-result), exchange messages, claim and close authorized tasks, and recover when a delivery or update is uncertain. The [distribution phase](https://github.com/chrisrogers37/outpost/issues/4) owns the per-surface installation, update and cold-start acceptance tests.
 

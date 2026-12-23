@@ -129,20 +129,27 @@ class SkillPackage(unittest.TestCase):
                               "read it back", "same property IDs", "No call", "scheduled check"):
                     self.assertIn(check, route)
 
-    def test_resume_requires_the_full_guide_and_separate_release(self):
+    def test_ordinary_resume_is_portable_and_only_the_comment_trial_needs_a_card(self):
         with zipfile.ZipFile(io.BytesIO(pack.build())) as archive:
             guide = archive.read(pack.GUIDE).decode()
             self.assertIn("references/personal.md#resume-an-existing-project",
                           archive.read(pack.SKILL).decode())
         setup = pack.build(setup_guide=True).decode()
         starter = pack.build(starter=True).decode()
-        self.assertEqual(section(guide, "Resume an existing project"), section(setup, "Resume an existing project"))
+        resume = section(guide, "Resume an existing project")
+        for edition in (starter, setup):
+            self.assertEqual(section(edition, "Resume an existing project"), resume)
+        for rule in ("Open until answered", "Blocked stays open", "trusted owner feedback",
+                     "same page", "prior result", "only once", "revoked access"):
+            self.assertIn(rule, resume)
         for name in ("Private review only", "Comment on the project", "Planning on a regular visit",
                      "Regular organizer", "Project planning trial", "Two-page comparison"):
             self.assertTrue(section(qualification_guide(), name))
             self.assertNotIn("### " + name, setup)
             self.assertNotIn("### " + name, starter)
-        self.assertIn("Start disabled", section(guide, "Resume an existing project"))
+        self.assertNotIn("Start disabled", resume)
+        self.assertNotIn("### Existing project comment trial", starter)
+        self.assertIn("Start disabled", section(guide, "Existing project comment trial"))
         every = self.guide_section(guide, "### What to do on every check")
         self.assertIn("](#resume-an-existing-project)", every)
         history = self.guide_section(guide, "### Follow a conversation")
@@ -150,6 +157,22 @@ class SkillPackage(unittest.TestCase):
         self.assertIn("discussion and reply links", history)
         self.assertIn("Never post", section(qualification_guide(), "Private review only"))
         self.assertNotIn("Comment on the project", section(guide, "Available project visit"))
+
+    def test_no_project_countdown_in_ordinary_setup_or_routine(self):
+        guide = pack.build(setup_guide=True).decode()
+        routine = guide.split("Give the receiving routine this instruction", 1)[1].split("\n> ", 1)[1].splitlines()[0]
+        chat = guide.split("## Set up from chat\n", 1)[1].split("\n## ", 1)[0]
+        setup = guide.split("## Turn on team monitoring\n", 1)[1].split("\n### ", 1)[0]
+        regular = section(guide, "What to do on every check").split("**Optional trials only.**")[0]
+        self.assertIn("#resume-an-existing-project", regular)
+        self.assertNotIn("card", regular)
+        for text in (chat, routine):
+            self.assertIn("not done", text)
+            self.assertIn("same project", text)
+            self.assertIn("trusted owner", text)
+        for text in (chat, routine, setup, regular):
+            self.assertNotRegex(text.lower(), r"reply deadline|a day to reply|\[deadline\]|approval expires|never take ownership")
+        self.assertIn("Never ask for, infer or impose a deadline", section(guide, "Resume an existing project"))
 
     def test_chat_setup_is_portable_and_does_not_turn_on_the_starter(self):
         setup = pack.build(setup_guide=True).decode()

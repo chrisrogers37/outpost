@@ -113,8 +113,13 @@ def heading(message):
     return label if text.strip() else ""
 
 
-def progress(messages):
-    """Two root notes per writer. Reconstruct commitments without trusting clocks or order."""
+def progress(messages, *, owner_reopened=()):
+    """Read one checked Discussion without relying on clocks or display order.
+
+    Only the ordinary read fixture supplies previous result IDs and revisions
+    matched to trusted owner feedback for this project. Never derive them from
+    board text. Bounded cards use the original read and retain all send limits.
+    """
     def notes(kind, actor=None):
         return [m for m in messages if heading(m) == kind
                 and (actor is None or m["sender_id"] == actor)]
@@ -141,7 +146,10 @@ def progress(messages):
         if len(accepted) != 1:
             return Progress("reconcile")
         lead = successor
-    ready = notes("Ready", lead)
+    ready = [m for m in notes("Ready", lead)
+             if (m["message_id"], m["revision"]) not in owner_reopened]
+    if len(ready) > 1:
+        return Progress("reconcile")
     if ready:
         return Progress("reported ready", lead, ready[0]["message_id"])
     return Progress("blocked" if notes("Blocked", lead) else "working", lead)

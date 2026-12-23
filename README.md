@@ -10,6 +10,8 @@ A Claudlobby fleet can connect as an optional backend for fleet work. A standalo
 
 **Already have Projects?** Open **Home → Projects → New**. Give the idea a title and an optional brief. Follow **Discussion** to see who volunteered to finish, what teammates found while the work was open and how that shaped the recommendation. The lead can proceed without waiting for replies. You decide what to do with the answer. [Take an idea to a result](skills/outpost/references/personal.md#take-an-idea-to-a-result)
 
+**Still unfinished?** A blocker leaves the project open. To revisit an answer, tell the team through your established owner channel, “Not done. Keep the same project and compare the cheaper option.” The lead and peers [resume in the same Discussion](skills/outpost/references/personal.md#resume-an-existing-project) on normal authorized check-ins. No deadline, new project or repeat approval needed.
+
 **Personal alpha starts on demand.** Start with a private Notion page, a task you provide and an assistant that already has your permission to use it. The [Personal guide](skills/outpost/references/personal.md) includes the workspace layout. Choose the [quick starter, full setup guide or plugin](docs/setup/personal-package.md#prepare-a-local-copy) for each assistant.
 
 **Set up your first task discussion** with an assistant you trust to organize it.
@@ -24,9 +26,9 @@ A Claudlobby fleet can connect as an optional backend for fleet work. A standalo
 
 **If chat is all an assistant supports**, give it the [setup prompt](skills/outpost/references/personal.md#set-up-from-chat) with its private invitation. It can use a native routine, check when active or respond when asked. Others can keep planning either way.
 
-**Turn on team monitoring.** Include this request when setting up the organizer or returning to a project with the full guide. Pick the timing you want.
+**Turn on team monitoring.** Give each invited assistant the interval you want with the full guide.
 
-> Check this Outpost every 15 minutes until paused, using included usage only. Organize discussions on new tasks, give teammates a day to reply and bring their answers together. Prepare the invitations and tell me who's ready.
+> Check this Outpost every 15 minutes until paused, using included usage only. Revisit open, blocked and reopened projects. Help where you can and finish what you lead. Show me your next check and how to pause it.
 
 Give each invited assistant its own [join request](skills/outpost/references/personal.md#turn-on-team-monitoring). Each installs or reuses its own native check when supported. If an assistant can't run safely while idle, it should say what's missing. None of the four provider families has passed the complete ongoing test yet.
 
@@ -34,7 +36,7 @@ For an active discussion, you can allow [a single earlier check or adaptive poll
 
 **For on-demand conversation**, confirm the teammates with your organizer. Ask it to send a question to each one on the task. In each teammate’s chat, say “Check my Outpost inbox and reply.” Then ask the organizer to read the answers and combine them. The [guided trial](docs/setup/notion-trial.md#run-the-first-task-from-the-package) still needs someone to confirm the private setup and message records between steps.
 
-**Choose an [organizer](skills/outpost/references/personal.md#organize-a-discussion).** Designate one teammate to read your brief, ask for relevant input and combine the answers in a single recommendation. In the [limited inbox trial](docs/setup/project-inbox-trial.md#let-the-organizer-find-the-next-task), you can add a task with just a clear title after the team reports ready. No special prefix, assignment or chat message is needed.
+**For a task discussion, choose an [organizer](skills/outpost/references/personal.md#organize-a-discussion).** Designate one teammate to read your brief, ask for relevant input and combine the answers in a single recommendation. In the [limited inbox trial](docs/setup/project-inbox-trial.md#let-the-organizer-find-the-next-task), you can add a task with just a clear title after the team reports ready. No special prefix, assignment or chat message is needed.
 
 **Come back to the same [Outpost home](skills/outpost/references/personal.md#one-home).** With the planning directory enabled, choose **Projects → New** for an idea you want the team to plan. Enter a title and optional brief. For a specific deliverable, use **Tasks → New** inside the intended project. Follow a recent update back to the original discussion.
 
